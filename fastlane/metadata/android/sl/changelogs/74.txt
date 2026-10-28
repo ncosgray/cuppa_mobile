@@ -1,0 +1,3 @@
+* Dodatna statistika časovnikov.
+* Opozorilo o težavah z nastavitvami obvestil.
+* Posodobitve prevodov – prispevaj prek Weblate!
