@@ -1,0 +1,3 @@
+* Estadísticas de temporizador adicionales.
+* Alerta de problemas con la configuración de notificaciones.
+* Actualizaciones a traducciones; ¡contribuya a través de Weblate!
