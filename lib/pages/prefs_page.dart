@@ -32,7 +32,10 @@ import 'package:cuppa_mobile/pages/about_page.dart';
 import 'package:cuppa_mobile/pages/stats_page.dart';
 import 'package:cuppa_mobile/widgets/tea_settings_list.dart';
 
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
 // Cuppa Preferences page
@@ -56,9 +59,21 @@ class _PrefsWidgetState extends State<PrefsWidget>
     value: 1,
   );
 
+  // Fade each tab's header in as the iOS nav bar title. One per tab, since
+  // both tab lists stay mounted and a scroll controller can drive only one.
+  final List<GlassLargeTitleController>? _titleControllers = Platform.isIOS
+      ? [
+          GlassLargeTitleController(collapseTitleHeight: kToolbarHeight),
+          GlassLargeTitleController(collapseTitleHeight: kToolbarHeight),
+        ]
+      : null;
+
   @override
   void dispose() {
     _navController.dispose();
+    for (final controller in _titleControllers ?? []) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -70,11 +85,20 @@ class _PrefsWidgetState extends State<PrefsWidget>
       builder: (context, collectStats, child) {
         // Determine layout based on device size
         bool layoutColumns = getDeviceSize(context).isLargeDevice;
+        // Side by side columns have two headers, so the bar takes neither
+        final GlassLargeTitleController? titleController = layoutColumns
+            ? null
+            : _titleControllers?[_navIndex];
 
         return adaptiveScaffold(
           appBar: PlatformAdaptiveNavBar(
             isPoppable: true,
-            title: AppString.prefs_title.translate(),
+            title: titleController == null
+                ? AppString.prefs_title.translate()
+                : _navIndex == 0
+                ? AppString.teas_title.translate()
+                : AppString.settings_title.translate(),
+            largeTitleController: titleController,
             buttonTextDone: AppString.done_button.translate(),
             // Button to navigate to About page
             actionIcon: platformAboutIcon,
@@ -90,7 +114,11 @@ class _PrefsWidgetState extends State<PrefsWidget>
               ? Row(
                   children: [
                     Expanded(
-                      child: TeaSettingsList(launchAddTea: widget.launchAddTea),
+                      child: TeaSettingsList(
+                        launchAddTea: widget.launchAddTea,
+                        scrollController:
+                            _titleControllers?[0].scrollController,
+                      ),
                     ),
                     Expanded(child: _otherSettingsList(pinnedHeader: true)),
                   ],
@@ -111,7 +139,11 @@ class _PrefsWidgetState extends State<PrefsWidget>
                     sizing: .loose,
                     alignment: AlignmentDirectional.topStart,
                     children: [
-                      TeaSettingsList(launchAddTea: widget.launchAddTea),
+                      TeaSettingsList(
+                        launchAddTea: widget.launchAddTea,
+                        scrollController:
+                            _titleControllers?[0].scrollController,
+                      ),
                       _otherSettingsList(),
                     ],
                   ),
@@ -128,6 +160,7 @@ class _PrefsWidgetState extends State<PrefsWidget>
                       _navIndex = index;
                     });
                     _navController.forward(from: 0);
+                    _syncNavBarSurface();
                   },
                   items: [
                     BottomNavigationBarItem(
@@ -145,8 +178,26 @@ class _PrefsWidgetState extends State<PrefsWidget>
     );
   }
 
+  // The nav bar's scroll-under surface only hears scrolling, so tell it where
+  // the newly shown tab already sits
+  void _syncNavBarSurface() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ScrollController? controller =
+          _titleControllers?[_navIndex].scrollController;
+      if (controller == null || !controller.hasClients) return;
+      final ScrollPosition position = controller.position;
+      final BuildContext? target = position.context.notificationContext;
+      if (target == null) return;
+      ScrollMetricsNotification(
+        metrics: position.copyWith(),
+        context: target,
+      ).dispatch(target);
+    });
+  }
+
   // List of other settings with pinned header
   Widget _otherSettingsList({bool pinnedHeader = false}) => CustomScrollView(
+    controller: _titleControllers?[1].scrollController,
     slivers: [
       adaptivePageHeader(
         context,

@@ -37,9 +37,15 @@ import 'package:sliver_tools/sliver_tools.dart';
 
 // MultiSliver containing a tea settings list
 class TeaSettingsList extends StatefulWidget {
-  const TeaSettingsList({super.key, this.launchAddTea = false});
+  const TeaSettingsList({
+    super.key,
+    this.launchAddTea = false,
+    this.scrollController,
+  });
 
   final bool launchAddTea;
+  // Owned by the caller when given, e.g. to drive a nav bar title
+  final ScrollController? scrollController;
 
   @override
   State<TeaSettingsList> createState() => _TeaSettingsListState();
@@ -47,7 +53,8 @@ class TeaSettingsList extends StatefulWidget {
 
 class _TeaSettingsListState extends State<TeaSettingsList> {
   // State variables
-  final ScrollController _scrollController = .new();
+  late final ScrollController _scrollController =
+      widget.scrollController ?? .new();
   bool _showInfoText = false;
   bool _scrollToEnd = false;
   bool _animateTeaList = false;
@@ -78,9 +85,8 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
 
   @override
   void dispose() {
-    _scrollController
-      ..removeListener(_scrollListener)
-      ..dispose();
+    _scrollController.removeListener(_scrollListener);
+    if (widget.scrollController == null) _scrollController.dispose();
     super.dispose();
   }
 

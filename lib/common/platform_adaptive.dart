@@ -86,19 +86,6 @@ Color? getAdaptiveActiveColor(BuildContext context) {
       : null;
 }
 
-// Both depths are doubled because GlassScrollEdgeStyle.hard applies its curve
-// over half the height it is given
-const double _scrollEdgeFadeHeight = 88 * 2;
-
-// Top fade clears the whole bar, so content dissolves before it reaches the
-// nav title rather than passing legibly behind it
-double _topScrollEdgeFadeHeight(BuildContext context) =>
-    (MediaQuery.paddingOf(context).top +
-        navBarTopInset +
-        _navBarButtonSize +
-        smallSpacing * 2) *
-    2;
-
 // Nav bar glass button dimensions, from the shell's metrics so the timer
 // page's floating buttons line up with hoisted chrome
 const double _navBarButtonSize = GlassNavPinnedMetrics.slot;
@@ -139,6 +126,51 @@ GlassVerticalBarData? verticalBarStrip(BuildContext context) =>
 bool inVerticalBarStrip(BuildContext context) =>
     verticalBarStrip(context) != null;
 
+// Whether the nav bar sits beside a top corner status bar, as on iPhone Duo
+bool inStatusBarRow(BuildContext context) {
+  final double top = MediaQuery.viewPaddingOf(context).top;
+  if (!Platform.isIOS || top <= 0 || inVerticalBarStrip(context)) return false;
+  final double width = MediaQuery.sizeOf(context).width;
+  return MediaQuery.displayFeaturesOf(context).any((feature) {
+    final Rect bounds = feature.bounds;
+    return feature.type == .cutout &&
+        bounds.top <= 0 &&
+        (bounds.bottom - top).abs() <= 1 &&
+        (bounds.left <= 1) != (bounds.right >= width - 1);
+  });
+}
+
+// Takes no room below the status bar when the nav bar sits beside it
+class _AdaptiveNavBarSlot extends StatelessWidget
+    implements ObstructingPreferredSizeWidget {
+  const _AdaptiveNavBarSlot({required this.bar, required this.besideStatusBar});
+
+  final ObstructingPreferredSizeWidget bar;
+  final bool besideStatusBar;
+
+  @override
+  Size get preferredSize => besideStatusBar ? .zero : bar.preferredSize;
+
+  @override
+  bool shouldFullyObstruct(BuildContext context) =>
+      bar.shouldFullyObstruct(context);
+
+  @override
+  Widget build(BuildContext context) => bar;
+}
+
+ObstructingPreferredSizeWidget? _navBarSlot(
+  ObstructingPreferredSizeWidget? appBar, {
+  required bool besideStatusBar,
+}) => appBar == null
+    ? null
+    : _AdaptiveNavBarSlot(bar: appBar, besideStatusBar: besideStatusBar);
+
+// Beside the status bar the nav bar has no blur, so fade as GlassScaffold does;
+// doubled because GlassScrollEdgeStyle.hard curves over half the height given
+double _statusBarRowFadeHeight(BuildContext context) =>
+    (MediaQuery.viewPaddingOf(context).top + 20) * 2;
+
 // Platform adaptive page scaffold
 Widget adaptiveScaffold({
   required Widget body,
@@ -148,8 +180,6 @@ Widget adaptiveScaffold({
   bool resizeToAvoidBottomInset = true,
 }) {
   if (Platform.isIOS) {
-    final bool showTopFade = appBar != null;
-
     if (bottomNavigationBar != null) {
       // With bottom nav bar: Material Scaffold so GlassBottomBar integrates
       // correctly. AnnotatedRegion provides status bar style since Material
@@ -161,6 +191,7 @@ Widget adaptiveScaffold({
           final Color bgColor =
               backgroundColor ?? theme.scaffoldBackgroundColor;
           final bool tabBarInStrip = inVerticalBarStrip(context);
+          final bool besideStatusBar = inStatusBarRow(context);
           // Built the same either side of a posture change so the page body
           // is never remounted. The strip tab bar sits outside the Scaffold
           // so the keyboard covers it rather than pushing it up.
@@ -172,7 +203,7 @@ Widget adaptiveScaffold({
               fit: .expand,
               children: [
                 Scaffold(
-                  appBar: appBar,
+                  appBar: _navBarSlot(appBar, besideStatusBar: besideStatusBar),
                   backgroundColor: backgroundColor,
                   resizeToAvoidBottomInset: resizeToAvoidBottomInset,
                   extendBodyBehindAppBar: true,
@@ -180,10 +211,9 @@ Widget adaptiveScaffold({
                   body: Material(
                     type: .transparency,
                     child: GlassScrollEdgeEffect(
-                      fadeTop: showTopFade,
-                      fadeBottom: !tabBarInStrip,
-                      topFadeHeight: _topScrollEdgeFadeHeight(context),
-                      bottomFadeHeight: _scrollEdgeFadeHeight,
+                      fadeTop: appBar != null && besideStatusBar,
+                      fadeBottom: false,
+                      topFadeHeight: _statusBarRowFadeHeight(context),
                       style: .hard,
                       fadeColor: bgColor,
                       child: body,
@@ -220,20 +250,24 @@ Widget adaptiveScaffold({
           final bool isDark = theme.brightness == Brightness.dark;
           final Color bgColor =
               backgroundColor ?? theme.scaffoldBackgroundColor;
+          final bool besideStatusBar = inStatusBarRow(context);
           return AnnotatedRegion<SystemUiOverlayStyle>(
             value: isDark
                 ? SystemUiOverlayStyle.light
                 : SystemUiOverlayStyle.dark,
             child: CupertinoPageScaffold(
-              navigationBar: appBar,
+              navigationBar: _navBarSlot(
+                appBar,
+                besideStatusBar: besideStatusBar,
+              ),
               backgroundColor: bgColor,
               resizeToAvoidBottomInset: resizeToAvoidBottomInset,
               child: Material(
                 type: .transparency,
                 child: GlassScrollEdgeEffect(
-                  fadeTop: showTopFade,
+                  fadeTop: appBar != null && besideStatusBar,
                   fadeBottom: false,
-                  topFadeHeight: _topScrollEdgeFadeHeight(context),
+                  topFadeHeight: _statusBarRowFadeHeight(context),
                   style: .hard,
                   fadeColor: bgColor,
                   child: body,
@@ -898,10 +932,9 @@ class PlatformAdaptiveNavBar extends StatelessWidget
 
     if (Platform.isIOS) {
       // Chrome declared as data so the shell can hoist it above the Navigator;
-      // a cluster of items renders as one capsule. Registered directly since
-      // GlassAppBar.pinned can't set the shell's inset.
-      return GlassPinnedBarChrome(
-        horizontalInset: navBarChromeInset,
+      // a cluster of items renders as one capsule. The padding's leading edge
+      // sets the shell's inset.
+      return GlassAppBar.pinned(
         buttonSettings: liquidGlassSettings,
         largeTitleController: largeTitleController,
         // Supplied as a leading item; the shell's own back button can't be tinted
@@ -939,27 +972,28 @@ class PlatformAdaptiveNavBar extends StatelessWidget
               onTap: adaptiveOnPressed(context, route: actionRoute!)!,
             ),
         ],
-        builder: (context, chrome) => GlassAppBar(
-          padding: navBarPadding.add(.only(top: navBarTopInset)),
-          // No controller means the page opted out of a title entirely, rather
-          // than wanting one pinned on screen the whole time. The color is set
-          // from the app theme because CupertinoTheme's brightness does not
-          // track it, which left the title white on white in light mode.
-          title: largeTitleController == null
-              ? null
-              : Text(
-                  title,
-                  style: TextStyle(
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
+        // Ignore lists hidden in an IndexedStack, such as an unselected tab
+        notificationPredicate: (notification) =>
+            defaultScrollNotificationPredicate(notification) &&
+            (notification.context == null ||
+                Visibility.of(notification.context!)),
+        padding: navBarPadding.add(.only(top: navBarTopInset)),
+        // No controller means the page opted out of a title entirely, rather
+        // than wanting one pinned on screen the whole time. The color is set
+        // from the app theme because CupertinoTheme's brightness does not
+        // track it, which left the title white on white in light mode.
+        // In the strip the pinned bar would duplicate the page's own header.
+        title: largeTitleController == null || inVerticalBarStrip(context)
+            ? null
+            : Text(
+                title,
+                style: TextStyle(
+                  color: Theme.of(context).textTheme.bodyLarge?.color,
                 ),
-          largeTitleController: largeTitleController,
-          // Default 44 squashes the 46pt items, shrinking them while a dialog
-          // hands the chrome back to the route
-          toolbarHeight: _navBarButtonSize,
-          leading: chrome.leading,
-          actions: chrome.actions.isEmpty ? null : chrome.actions,
-        ),
+              ),
+        // Default 44 squashes the 46pt items, shrinking them while a dialog
+        // hands the chrome back to the route
+        toolbarHeight: _navBarButtonSize,
       );
     } else {
       return AppBar(
@@ -1133,7 +1167,13 @@ Future<T?> showPlatformAdaptiveDialog<T>({
       builder: builder,
       barrierDismissible: barrierDismissible,
       transitionBuilder: (context, animation, secondaryAnimation, child) =>
-          GlassMaterializeTransition(animation: animation, child: child),
+          GlassMaterializeTransition(
+            // Finish before the closing spring's slow tail, where frost lingers
+            animation: animation.drive(
+              CurveTween(curve: const Interval(0.05, 1)),
+            ),
+            child: child,
+          ),
     ),
   );
 }
