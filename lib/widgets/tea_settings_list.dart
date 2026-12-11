@@ -32,6 +32,7 @@ import 'package:cuppa_mobile/widgets/tea_settings_card.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:provider/provider.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
@@ -157,9 +158,11 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
             ),
           ),
           // Tea settings cards
-          SliverAnimatedPaintExtent(
-            duration: longAnimationDuration,
-            child: _teaSettingsList(),
+          SlidableAutoCloseBehavior(
+            child: SliverAnimatedPaintExtent(
+              duration: longAnimationDuration,
+              child: _teaSettingsList(),
+            ),
           ),
           // Add Tea and Remove All buttons
           SliverToBoxAdapter(
@@ -242,7 +245,9 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
     return SliverReorderableList(
       itemBuilder: _animateTeaList ? separatorDummy : _teaSettingsListItem,
       itemCount: _animateTeaList ? 0 : provider.teaCount,
-      prototypeItem: _animateTeaList ? null : TeaSettingsCard(tea: dummyTea),
+      prototypeItem: _animateTeaList
+          ? null
+          : _insetListItem(TeaSettingsCard(tea: dummyTea, inset: false)),
       proxyDecorator: _draggableFeedback,
       onReorderStart: (_) => HapticFeedback.heavyImpact(),
       onReorderItem: (int oldIndex, int newIndex) {
@@ -274,58 +279,49 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
     return ReorderableDelayedDragStartListener(
       key: Key('reorder${tea.name}${tea.id}'),
       index: index,
-      child: tea.isActive
-          ?
-            // Don't allow deleting if timer is active
-            TeaSettingsCard(tea: tea)
-          :
-            // Deleteable
-            Dismissible(
-              key: Key('dismiss${tea.name}${tea.id}'),
-              onDismissed: (direction) {
-                // Provide an undo option
-                int? teaIndex = provider.teaList.indexWhere(
-                  (item) => item.id == tea.id,
-                );
-                Toast.show(
-                  context,
-                  message: AppString.undo_message.translate(teaName: tea.name),
-                  actionLabel: AppString.undo_button.translate(),
-                  actionIcon: undoIcon,
-                  onActionPressed: () {
-                    // Re-add deleted tea in its former position
-                    provider.addTea(tea, atIndex: teaIndex);
-                  },
-                  duration: const Duration(milliseconds: 1500),
-                );
+      child: _insetListItem(
+        tea.isActive
+            ?
+              // Don't allow deleting if timer is active
+              TeaSettingsCard(tea: tea, inset: false)
+            :
+              // Deleteable
+              _DeletableTeaCard(
+                key: Key('dismiss${tea.name}${tea.id}'),
+                tea: tea,
+                onDismissed: () {
+                  // Provide an undo option
+                  int? teaIndex = provider.teaList.indexWhere(
+                    (item) => item.id == tea.id,
+                  );
+                  Toast.show(
+                    context,
+                    message: AppString.undo_message.translate(
+                      teaName: tea.name,
+                    ),
+                    actionLabel: AppString.undo_button.translate(),
+                    actionIcon: undoIcon,
+                    onActionPressed: () {
+                      // Re-add deleted tea in its former position
+                      provider.addTea(tea, atIndex: teaIndex);
+                    },
+                    duration: const Duration(milliseconds: 1500),
+                  );
 
-                // Delete this from the tea list
-                provider.deleteTea(tea);
-              },
-              // Dismissible delete warning background
-              background: _dismissibleBackground(context, .centerLeft),
-              secondaryBackground: _dismissibleBackground(
-                context,
-                .centerRight,
+                  // Delete this from the tea list
+                  provider.deleteTea(tea);
+                },
               ),
-              resizeDuration: longAnimationDuration,
-              child: TeaSettingsCard(tea: tea),
-            ),
+      ),
     );
   }
 
-  // Dismissible delete warning background
-  Widget _dismissibleBackground(BuildContext context, Alignment alignment) {
-    return Container(
-      color: Theme.of(context).colorScheme.error,
-      margin: bodyPadding,
-      child: Padding(
-        padding: const .all(14),
-        child: Align(
-          alignment: alignment,
-          child: getPlatformRemoveIcon(Theme.of(context).colorScheme.onError),
-        ),
-      ),
+  // Apply safe area and margin outside the dismissible so it matches the card
+  Widget _insetListItem(Widget child) {
+    return SafeArea(
+      top: false,
+      bottom: false,
+      child: Padding(padding: bodyPadding, child: child),
     );
   }
 
@@ -444,4 +440,93 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
       }
     },
   );
+}
+
+// Tea settings card that swipes open to reveal a delete button
+class _DeletableTeaCard extends StatelessWidget {
+  const _DeletableTeaCard({
+    required super.key,
+    required this.tea,
+    required this.onDismissed,
+  });
+
+  final Tea tea;
+  final VoidCallback onDismissed;
+
+  // Width of the delete button plus its gap from the card
+  static const double _buttonWidth = 72;
+  static const double _buttonGap = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        double extentRatio =
+            ((_buttonWidth + _buttonGap) / constraints.maxWidth).clamp(0, 1);
+
+        return Slidable(
+          key: key,
+          // Only one card open at a time within SlidableAutoCloseBehavior
+          groupTag: TeaSettingsList,
+          startActionPane: _actionPane(extentRatio, isStart: true),
+          endActionPane: _actionPane(extentRatio, isStart: false),
+          child: TeaSettingsCard(tea: tea, inset: false),
+        );
+      },
+    );
+  }
+
+  // Action pane that stretches the delete button as the card slides
+  ActionPane _actionPane(double extentRatio, {required bool isStart}) {
+    return ActionPane(
+      extentRatio: extentRatio,
+      motion: const StretchMotion(),
+      // Full swipe past the threshold also deletes
+      dismissible: DismissiblePane(
+        dismissThreshold: 0.6,
+        onDismissed: onDismissed,
+        dismissalDuration: shortAnimationDuration,
+        resizeDuration: shortAnimationDuration,
+      ),
+      children: [_deleteButton(isStart: isStart)],
+    );
+  }
+
+  // Delete button, matching the card shape
+  Widget _deleteButton({required bool isStart}) {
+    return Expanded(
+      child: Padding(
+        // Keep a gap on the side that faces the card
+        padding: EdgeInsetsDirectional.only(
+          start: isStart ? 0 : _buttonGap,
+          end: isStart ? _buttonGap : 0,
+        ),
+        child: Builder(
+          builder: (context) {
+            ThemeData theme = Theme.of(context);
+
+            return Material(
+              color: theme.colorScheme.error,
+              // Material 3 default card shape
+              shape:
+                  theme.cardTheme.shape ??
+                  RoundedRectangleBorder(borderRadius: .circular(12)),
+              clipBehavior: .antiAlias,
+              child: InkWell(
+                // Slide the card away, then collapse the row and delete
+                onTap: () => Slidable.of(context)?.dismiss(
+                  ResizeRequest(shortAnimationDuration, onDismissed),
+                  duration: shortAnimationDuration,
+                  curve: Curves.easeIn,
+                ),
+                child: Center(
+                  child: getPlatformRemoveIcon(theme.colorScheme.onError),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
