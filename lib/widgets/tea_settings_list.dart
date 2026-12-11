@@ -49,10 +49,10 @@ class TeaSettingsList extends StatefulWidget {
   final ScrollController? scrollController;
 
   @override
-  State<TeaSettingsList> createState() => _TeaSettingsListState();
+  State<TeaSettingsList> createState() => TeaSettingsListState();
 }
 
-class _TeaSettingsListState extends State<TeaSettingsList> {
+class TeaSettingsListState extends State<TeaSettingsList> {
   // State variables
   late final ScrollController _scrollController =
       widget.scrollController ?? .new();
@@ -99,7 +99,7 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
     Future.delayed(Duration.zero, () {
       // Process request to show Add Tea dialog
       if (_launchAddTea && teaCount < teasMaxCount) {
-        _openAddTeaDialog();
+        openAddTeaDialog();
       }
       _launchAddTea = false;
 
@@ -190,26 +190,31 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
 
   // Add Tea action
   Widget get _addTeaAction =>
-      IconButton(icon: Icon(Icons.add), onPressed: () => _openAddTeaDialog());
+      IconButton(icon: Icon(Icons.add), onPressed: openAddTeaDialog);
 
   // Sort Teas action
-  Widget get _sortTeasAction => Selector<AppProvider, bool>(
-    selector: (_, provider) => provider.collectStats,
-    builder: (context, collectStats, child) => IconButton(
-      icon: platformSortIcon,
-      onPressed: () => openPlatformAdaptiveSelectList(
-        context: context,
-        titleText: AppString.sort_title.translate(),
-        buttonTextCancel: AppString.cancel_button.translate(),
-        // Don't offer to sort with stats data unless stats are available
-        itemList: SortBy.values
-            .where((item) => collectStats || !item.statsRequired)
-            .toList(),
-        itemBuilder: _sortByOption,
-        separatorBuilder: separatorDummy,
-      ),
-    ),
-  );
+  Widget get _sortTeasAction =>
+      IconButton(icon: platformSortIcon, onPressed: openSortTeasDialog);
+
+  // Open Sort Teas dialog
+  void openSortTeasDialog() {
+    bool collectStats = Provider.of<AppProvider>(
+      context,
+      listen: false,
+    ).collectStats;
+
+    openPlatformAdaptiveSelectList(
+      context: context,
+      titleText: AppString.sort_title.translate(),
+      buttonTextCancel: AppString.cancel_button.translate(),
+      // Don't offer to sort with stats data unless stats are available
+      itemList: SortBy.values
+          .where((item) => collectStats || !item.statsRequired)
+          .toList(),
+      itemBuilder: _sortByOption,
+      separatorBuilder: separatorDummy,
+    );
+  }
 
   // Sort by option
   Widget _sortByOption(BuildContext context, int index) {
@@ -333,12 +338,12 @@ class _TeaSettingsListState extends State<TeaSettingsList> {
       icon: addIcon,
       label: AppString.add_tea_button.translate(),
       // Disable adding teas if there are maximum teas
-      onPressed: maxNotReached ? () => _openAddTeaDialog() : null,
+      onPressed: maxNotReached ? () => openAddTeaDialog() : null,
     ),
   );
 
   // Open Add Tea dialog
-  void _openAddTeaDialog() {
+  void openAddTeaDialog() {
     openPlatformAdaptiveSelectList(
       context: context,
       titleText: AppString.add_tea_button.translate(),

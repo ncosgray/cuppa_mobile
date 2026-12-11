@@ -28,6 +28,8 @@ import 'dart:io' show Platform;
 import 'dart:ui' show FlutterView;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -44,6 +46,9 @@ Icon get platformAboutIcon => Platform.isIOS
 Icon get platformStatsIcon => Platform.isIOS
     ? const Icon(CupertinoIcons.chart_pie)
     : const Icon(Icons.pie_chart_outline);
+
+Icon get platformAddIcon =>
+    Platform.isIOS ? const Icon(CupertinoIcons.add) : const Icon(Icons.add);
 
 Icon get platformSortIcon => Platform.isIOS
     ? const Icon(CupertinoIcons.sort_down)
@@ -881,6 +886,25 @@ Widget adaptivePageHeader(
   );
 }
 
+// Nav bar action that runs a callback rather than pushing a route
+class NavBarAction {
+  const NavBarAction({
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.visible,
+  });
+
+  final Object id;
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+  // Shows and hides the action; null means always shown. A listenable rather
+  // than a flag so the iOS cluster can animate without its items changing.
+  final ValueListenable<bool>? visible;
+}
+
 // Navigation bar that is Material on Android and Cupertino on iOS
 class PlatformAdaptiveNavBar extends StatelessWidget
     implements PreferredSizeWidget, ObstructingPreferredSizeWidget {
@@ -897,6 +921,7 @@ class PlatformAdaptiveNavBar extends StatelessWidget
     this.actionLabel,
     this.secondaryActionLabel,
     this.largeTitleController,
+    this.extraActions = const [],
   });
 
   final bool isPoppable;
@@ -913,6 +938,8 @@ class PlatformAdaptiveNavBar extends StatelessWidget
   // Fades the iOS title in as the page header scrolls away; pages that omit
   // it show no title at all
   final GlassLargeTitleController? largeTitleController;
+  // iOS only: shown ahead of the route actions in the same capsule
+  final List<NavBarAction> extraActions;
 
   @override
   bool shouldFullyObstruct(BuildContext context) => !Platform.isIOS;
@@ -934,66 +961,80 @@ class PlatformAdaptiveNavBar extends StatelessWidget
       // Chrome declared as data so the shell can hoist it above the Navigator;
       // a cluster of items renders as one capsule. The padding's leading edge
       // sets the shell's inset.
-      return GlassAppBar.pinned(
-        buttonSettings: liquidGlassSettings,
-        largeTitleController: largeTitleController,
-        // Supplied as a leading item; the shell's own back button can't be tinted
-        backButton: false,
-        leading: isPoppable
-            ? [
-                _navBarItem(
-                  context,
-                  id: 'back',
-                  icon: Icon(
-                    previousPageTitle != null
-                        ? CupertinoIcons.chevron_back
-                        : CupertinoIcons.xmark,
+      return _NavBarBounds(
+        child: GlassAppBar.pinned(
+          buttonSettings: liquidGlassSettings,
+          largeTitleController: largeTitleController,
+          // Supplied as a leading item; the shell's own back button can't be tinted
+          backButton: false,
+          leading: isPoppable
+              ? [
+                  _navBarItem(
+                    context,
+                    id: 'back',
+                    icon: Icon(
+                      previousPageTitle != null
+                          ? CupertinoIcons.chevron_back
+                          : CupertinoIcons.xmark,
+                    ),
+                    label: previousPageTitle ?? buttonTextDone,
+                    onTap: () => Navigator.of(context).pop(),
                   ),
-                  label: previousPageTitle ?? buttonTextDone,
-                  onTap: () => Navigator.of(context).pop(),
-                ),
-              ]
-            : const [],
-        actions: [
-          if (hasSecondaryAction)
-            _navBarItem(
-              context,
-              id: 'secondaryAction',
-              icon: secondaryActionIcon!,
-              label: secondaryActionLabel,
-              onTap: adaptiveOnPressed(context, route: secondaryActionRoute!)!,
-            ),
-          if (hasAction)
-            _navBarItem(
-              context,
-              id: 'action',
-              icon: actionIcon!,
-              label: actionLabel,
-              onTap: adaptiveOnPressed(context, route: actionRoute!)!,
-            ),
-        ],
-        // Ignore lists hidden in an IndexedStack, such as an unselected tab
-        notificationPredicate: (notification) =>
-            defaultScrollNotificationPredicate(notification) &&
-            (notification.context == null ||
-                Visibility.of(notification.context!)),
-        padding: navBarPadding.add(.only(top: navBarTopInset)),
-        // No controller means the page opted out of a title entirely, rather
-        // than wanting one pinned on screen the whole time. The color is set
-        // from the app theme because CupertinoTheme's brightness does not
-        // track it, which left the title white on white in light mode.
-        // In the strip the pinned bar would duplicate the page's own header.
-        title: largeTitleController == null || inVerticalBarStrip(context)
-            ? null
-            : Text(
-                title,
-                style: TextStyle(
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                ),
+                ]
+              : const [],
+          actions: [
+            for (final NavBarAction extra in extraActions)
+              ?_extraNavBarItem(context, extra),
+            if (hasSecondaryAction)
+              _navBarItem(
+                context,
+                id: 'secondaryAction',
+                icon: secondaryActionIcon!,
+                label: secondaryActionLabel,
+                onTap: adaptiveOnPressed(
+                  context,
+                  route: secondaryActionRoute!,
+                )!,
               ),
-        // Default 44 squashes the 46pt items, shrinking them while a dialog
-        // hands the chrome back to the route
-        toolbarHeight: _navBarButtonSize,
+            if (hasAction)
+              _navBarItem(
+                context,
+                id: 'action',
+                icon: actionIcon!,
+                label: actionLabel,
+                onTap: adaptiveOnPressed(context, route: actionRoute!)!,
+              ),
+          ],
+          // Ignore lists hidden in an IndexedStack, such as an unselected tab
+          notificationPredicate: (notification) =>
+              defaultScrollNotificationPredicate(notification) &&
+              (notification.context == null ||
+                  Visibility.of(notification.context!)),
+          padding: navBarPadding.add(.only(top: navBarTopInset)),
+          // No controller means the page opted out of a title entirely, rather
+          // than wanting one pinned on screen the whole time. The color is set
+          // from the app theme because CupertinoTheme's brightness does not
+          // track it, which left the title white on white in light mode.
+          // In the strip the pinned bar would duplicate the page's own header.
+          title: largeTitleController == null || inVerticalBarStrip(context)
+              ? null
+              : _NavBarTitle(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                    style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                    ),
+                  ),
+                ),
+          // Leading-aligned so the title gets the room left beside the items;
+          // _NavBarTitle centers it on the bar again where it fits
+          centerTitle: false,
+          // Default 44 squashes the 46pt items, shrinking them while a dialog
+          // hands the chrome back to the route
+          toolbarHeight: _navBarButtonSize,
+        ),
       );
     } else {
       return AppBar(
@@ -1040,6 +1081,164 @@ GlassBarItem _navBarItem(
     ),
     onTap: onTap,
   );
+}
+
+// Nav bar item that grows in and shrinks out as its action shows and hides.
+// Icons go vertical in the iPhone Duo strip, so there it is a plain icon item.
+GlassBarItem? _extraNavBarItem(BuildContext context, NavBarAction action) {
+  if (inVerticalBarStrip(context)) {
+    if (!(action.visible?.value ?? true)) return null;
+    return _navBarItem(
+      context,
+      id: action.id,
+      icon: action.icon,
+      label: action.label,
+      onTap: action.onTap,
+    );
+  }
+  final ValueListenable<bool>? visible = action.visible;
+  return GlassBarItem.custom(
+    id: action.id,
+    label: action.label,
+    onTap: () {
+      if (visible?.value ?? true) action.onTap();
+    },
+    child: _collapsibleNavBarIcon(action.id, action.icon, visible),
+  );
+}
+
+// The shell shows an item's old content until it changes identity, so each
+// action reuses one content widget and animates from its listenable instead
+final Map<Object, _CollapsibleNavBarIcon> _collapsibleNavBarIcons = {};
+
+_CollapsibleNavBarIcon _collapsibleNavBarIcon(
+  Object id,
+  Widget icon,
+  ValueListenable<bool>? visible,
+) {
+  final _CollapsibleNavBarIcon? cached = _collapsibleNavBarIcons[id];
+  if (cached != null &&
+      identical(cached.visible, visible) &&
+      identical(cached.icon, icon)) {
+    return cached;
+  }
+  return _collapsibleNavBarIcons[id] = _CollapsibleNavBarIcon(
+    icon: icon,
+    visible: visible,
+  );
+}
+
+// Nav bar icon that grows in and shrinks out of its cluster
+class _CollapsibleNavBarIcon extends StatelessWidget {
+  const _CollapsibleNavBarIcon({required this.icon, required this.visible});
+
+  final Widget icon;
+  final ValueListenable<bool>? visible;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget content = IconTheme.merge(
+      data: IconThemeData(
+        color: CupertinoTheme.of(context).primaryColor,
+        size: GlassNavPinnedMetrics.iconSize,
+      ),
+      child: Center(child: icon),
+    );
+    final ValueListenable<bool>? visible = this.visible;
+    if (visible == null) {
+      return SizedBox(width: _navBarButtonSize, child: content);
+    }
+    return ValueListenableBuilder<bool>(
+      valueListenable: visible,
+      builder: (context, isVisible, child) => TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: isVisible ? 1 : 0),
+        duration: longAnimationDuration,
+        curve: Curves.easeInOutCubic,
+        builder: (context, t, child) => ClipRect(
+          child: SizedBox(
+            width: _navBarButtonSize * t,
+            child: OverflowBox(
+              minWidth: _navBarButtonSize,
+              maxWidth: _navBarButtonSize,
+              child: Opacity(opacity: t, child: child),
+            ),
+          ),
+        ),
+        child: child,
+      ),
+      child: content,
+    );
+  }
+}
+
+// Marks the nav bar's bounds so its title can center on them
+class _NavBarBounds extends SingleChildRenderObjectWidget {
+  const _NavBarBounds({required super.child});
+
+  @override
+  RenderProxyBox createRenderObject(BuildContext context) =>
+      _RenderNavBarBounds();
+}
+
+class _RenderNavBarBounds extends RenderProxyBox {}
+
+// Nav bar title that centers on the bar where it fits, and otherwise slides
+// aside within the room left between the leading and trailing items
+class _NavBarTitle extends SingleChildRenderObjectWidget {
+  const _NavBarTitle({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderNavBarTitle();
+}
+
+class _RenderNavBarTitle extends RenderShiftedBox {
+  _RenderNavBarTitle() : super(null);
+
+  // Keeps the title clear of the items, beyond the bar's own 8pt gap
+  static const double _margin = smallSpacing;
+
+  @override
+  void performLayout() {
+    final RenderBox? child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(
+      constraints.loosen().deflate(
+        const EdgeInsets.symmetric(horizontal: _margin),
+      ),
+      parentUsesSize: true,
+    );
+    size = constraints.constrain(Size(constraints.maxWidth, child.size.height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final RenderBox? child = this.child;
+    if (child == null) return;
+    // Our place in the bar is only known once the bar is laid out
+    final double maxDx = (size.width - _margin - child.size.width).clamp(
+      _margin,
+      size.width,
+    );
+    double dx = (size.width - child.size.width) / 2;
+    RenderObject? bar = parent;
+    while (bar != null && bar is! _RenderNavBarBounds) {
+      bar = bar.parent;
+    }
+    if (bar is _RenderNavBarBounds) {
+      final double left = localToGlobal(.zero, ancestor: bar).dx;
+      dx = bar.size.width / 2 - left - child.size.width / 2;
+    }
+    dx = dx.clamp(_margin, maxDx);
+    final Offset childOffset = Offset(
+      dx,
+      (size.height - child.size.height) / 2,
+    );
+    (child.parentData! as BoxParentData).offset = childOffset;
+    context.paintChild(child, offset + childOffset);
+  }
 }
 
 // Slide-up tween for the transitionUp route animation
