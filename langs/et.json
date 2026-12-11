@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Väike",
   "prefs_button_size_medium": "Normaalne",
   "prefs_button_size_large": "Suur",
+  "prefs_button_size_xlarge": "Väga suur",
+  "prefs_button_size_xsmall": "Väga väike",
   "prefs_cup_style": "Vali taimeri ekraanigraafika",
   "prefs_cup_style_chinese": "Hiina teetass",
   "prefs_cup_style_classic": "Teetass",

@@ -46,6 +46,8 @@
     "prefs_button_size_small": "Маленький",
     "prefs_button_size_medium": "Нормальный",
     "prefs_button_size_large": "Большой",
+    "prefs_button_size_xlarge": "Очень большой",
+    "prefs_button_size_xsmall": "Очень маленький",
     "prefs_cup_style": "Выберите изображение таймера",
     "prefs_cup_style_chinese": "Китайская чашка",
     "prefs_cup_style_classic": "Чашка чая",

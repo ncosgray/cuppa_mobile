@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Малък",
   "prefs_button_size_medium": "Нормален",
   "prefs_button_size_large": "Голям",
+  "prefs_button_size_xlarge": "Много голям",
+  "prefs_button_size_xsmall": "Много малък",
   "prefs_cup_style": "Избери графиките за засенчване на времето",
   "prefs_cup_style_chinese": "Китайска чаена чаша",
   "prefs_cup_style_classic": "Чаена чаша",

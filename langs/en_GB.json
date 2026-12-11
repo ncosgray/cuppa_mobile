@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Small",
   "prefs_button_size_medium": "Normal",
   "prefs_button_size_large": "Large",
+  "prefs_button_size_xlarge": "Extra large",
+  "prefs_button_size_xsmall": "Extra small",
   "prefs_cup_style": "Choose timer graphic",
   "prefs_cup_style_chinese": "Chinese teacup",
   "prefs_cup_style_classic": "Teacup",

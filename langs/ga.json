@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Beag",
   "prefs_button_size_medium": "Gnáth",
   "prefs_button_size_large": "Mór",
+  "prefs_button_size_xlarge": "An-mhór",
+  "prefs_button_size_xsmall": "An-bheag",
   "prefs_cup_style": "Roghnaigh grafaic an lasc ama",
   "prefs_cup_style_chinese": "Cupán tae Sínis",
   "prefs_cup_style_classic": "Cupán tae",

@@ -46,6 +46,8 @@
     "prefs_button_size_small": "Klein",
     "prefs_button_size_medium": "Normal",
     "prefs_button_size_large": "Groß",
+    "prefs_button_size_xlarge": "Sehr groß",
+    "prefs_button_size_xsmall": "Sehr klein",
     "prefs_cup_style": "Timer-Icon auswählen",
     "prefs_cup_style_chinese": "Chinesische Teetasse",
     "prefs_cup_style_classic": "Teetasse",

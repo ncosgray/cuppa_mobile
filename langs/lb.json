@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Kleng",
   "prefs_button_size_medium": "Normal",
   "prefs_button_size_large": "Grouss",
+  "prefs_button_size_xlarge": "Extra grouss",
+  "prefs_button_size_xsmall": "Extra kleng",
   "prefs_cup_style": "Wielt Timer Grafik",
   "prefs_cup_style_chinese": "Chinesesch Téibecher",
   "prefs_cup_style_classic": "Teacup",

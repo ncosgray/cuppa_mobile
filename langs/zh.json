@@ -46,6 +46,8 @@
   "prefs_button_size_small": "小",
   "prefs_button_size_medium": "正常",
   "prefs_button_size_large": "大号",
+  "prefs_button_size_xlarge": "特大号",
+  "prefs_button_size_xsmall": "特小号",
   "prefs_cup_style": "选择计时器图形",
   "prefs_cup_style_chinese": "中式茶杯",
   "prefs_cup_style_classic": "茶杯",

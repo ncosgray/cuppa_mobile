@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Маленький",
   "prefs_button_size_medium": "Нормальний",
   "prefs_button_size_large": "Великий",
+  "prefs_button_size_xlarge": "Дуже великий",
+  "prefs_button_size_xsmall": "Дуже маленький",
   "prefs_cup_style": "Виберіть графіку таймера",
   "prefs_cup_style_chinese": "Китайська чайна чашка",
   "prefs_cup_style_classic": "Чайна чашка",

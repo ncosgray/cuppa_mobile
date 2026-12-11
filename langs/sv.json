@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Liten",
   "prefs_button_size_medium": "Normal",
   "prefs_button_size_large": "Stor",
+  "prefs_button_size_xlarge": "Extra stor",
+  "prefs_button_size_xsmall": "Extra liten",
   "prefs_cup_style": "Välj timergrafik",
   "prefs_cup_style_chinese": "Kinesisk tekopp",
   "prefs_cup_style_classic": "Tekopp",

@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Petit",
   "prefs_button_size_medium": "Normal",
   "prefs_button_size_large": "Grand",
+  "prefs_button_size_xlarge": "Très grand",
+  "prefs_button_size_xsmall": "Très petit",
   "prefs_cup_style": "Choisissez le graphique du minuteur",
   "prefs_cup_style_chinese": "tasse à thé chinoise",
   "prefs_cup_style_classic": "Tasse à thé",

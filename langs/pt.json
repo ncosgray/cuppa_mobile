@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Pequeno",
   "prefs_button_size_medium": "Normal",
   "prefs_button_size_large": "Grande",
+  "prefs_button_size_xlarge": "Extra grande",
+  "prefs_button_size_xsmall": "Extra pequeno",
   "prefs_cup_style": "Escolha o gráfico do temporizador",
   "prefs_cup_style_chinese": "Xícara de chá chinesa",
   "prefs_cup_style_classic": "Xícara de chá",

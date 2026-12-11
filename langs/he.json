@@ -46,6 +46,8 @@
   "prefs_button_size_small": "קטן",
   "prefs_button_size_medium": "נורמלי",
   "prefs_button_size_large": "גדול",
+  "prefs_button_size_xlarge": "גדול מאוד",
+  "prefs_button_size_xsmall": "קטן מאוד",
   "prefs_cup_style": "בחר גרפיקת טיימר",
   "prefs_cup_style_chinese": "ספל תה סיני",
   "prefs_cup_style_classic": "כוס תה",

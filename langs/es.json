@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Pequeña",
   "prefs_button_size_medium": "Normal",
   "prefs_button_size_large": "Grande",
+  "prefs_button_size_xlarge": "Extra grande",
+  "prefs_button_size_xsmall": "Extra pequeña",
   "prefs_cup_style": "Elegir el gráfico del temporizador",
   "prefs_cup_style_chinese": "Taza de té china",
   "prefs_cup_style_classic": "Taza para té",

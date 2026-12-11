@@ -46,6 +46,8 @@
     "prefs_button_size_small": "Lille",
     "prefs_button_size_medium": "Normal",
     "prefs_button_size_large": "Stor",
+    "prefs_button_size_xlarge": "Ekstra stor",
+    "prefs_button_size_xsmall": "Ekstra lille",
     "prefs_cup_style": "Vælg timerbillede",
     "prefs_cup_style_chinese": "Kinesisk tekop",
     "prefs_cup_style_classic": "Tekop",

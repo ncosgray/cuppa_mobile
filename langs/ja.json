@@ -46,6 +46,8 @@
   "prefs_button_size_small": "小規模",
   "prefs_button_size_medium": "ノーマル",
   "prefs_button_size_large": "ラージ",
+  "prefs_button_size_xlarge": "特大",
+  "prefs_button_size_xsmall": "極小",
   "prefs_cup_style": "タイマーに使う絵を選んでください",
   "prefs_cup_style_chinese": "中国茶器",
   "prefs_cup_style_classic": "ティーカップ",

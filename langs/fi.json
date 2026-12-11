@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Pieni",
   "prefs_button_size_medium": "Normaali",
   "prefs_button_size_large": "Suuri",
+  "prefs_button_size_xlarge": "Erittäin suuri",
+  "prefs_button_size_xsmall": "Erittäin pieni",
   "prefs_cup_style": "Valitse ajastingrafiikka",
   "prefs_cup_style_chinese": "Kiinalainen teekuppi",
   "prefs_cup_style_classic": "Teekuppi",

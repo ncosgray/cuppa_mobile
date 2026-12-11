@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Parve",
   "prefs_button_size_medium": "Normal",
   "prefs_button_size_large": "Grande",
+  "prefs_button_size_xlarge": "Multo grande",
+  "prefs_button_size_xsmall": "Multo parve",
   "prefs_cup_style": "Seliger le graphico del temporisator",
   "prefs_cup_style_chinese": "Copa de tea chines",
   "prefs_cup_style_classic": "Copa de tea",

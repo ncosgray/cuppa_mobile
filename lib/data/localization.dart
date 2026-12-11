@@ -129,6 +129,8 @@ enum AppString {
   prefs_button_size_small('prefs_button_size_small'),
   prefs_button_size_medium('prefs_button_size_medium'),
   prefs_button_size_large('prefs_button_size_large'),
+  prefs_button_size_xlarge('prefs_button_size_xlarge'),
+  prefs_button_size_xsmall('prefs_button_size_xsmall'),
   prefs_cup_style('prefs_cup_style'),
   prefs_cup_style_chinese('prefs_cup_style_chinese'),
   prefs_cup_style_classic('prefs_cup_style_classic'),

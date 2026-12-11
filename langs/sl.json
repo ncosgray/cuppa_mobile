@@ -46,6 +46,8 @@
     "prefs_button_size_small": "Majhna",
     "prefs_button_size_medium": "Normalno",
     "prefs_button_size_large": "Velik",
+    "prefs_button_size_xlarge": "Zelo velik",
+    "prefs_button_size_xsmall": "Zelo majhen",
     "prefs_cup_style": "Izberite grafiko časovnika",
     "prefs_cup_style_chinese": "Kitajska skodelica za čaj",
     "prefs_cup_style_classic": "Čajna skodelica",

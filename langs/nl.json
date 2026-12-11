@@ -46,6 +46,8 @@
   "prefs_button_size_small": "Klein",
   "prefs_button_size_medium": "Normaal",
   "prefs_button_size_large": "Groot",
+  "prefs_button_size_xlarge": "Extra groot",
+  "prefs_button_size_xsmall": "Extra klein",
   "prefs_cup_style": "Kies timergrafiek",
   "prefs_cup_style_chinese": "Chinese theekop",
   "prefs_cup_style_classic": "Theekopje",
