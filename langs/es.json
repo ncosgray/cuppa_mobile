@@ -132,6 +132,8 @@
   "theme_light": "Luz",
   "theme_system_black": "Tema del sistema (negro)",
   "theme_system": "Seguir el sistema",
+  "timer_remaining": "{{tea_name}}: quedan {{time_remaining}}",
+  "timer_silent": "Silencio",
   "tutorial_info": "Cómo se usa {{app_name}}",
   "tutorial_text1": "Bienvenido a {{app_name}}, una sencilla aplicación de temporizador para el té.",
   "tutorial_text2": "Añade hasta {{teas_max}} tés y personalízalos a tu gusto.",

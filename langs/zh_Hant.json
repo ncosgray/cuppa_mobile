@@ -132,6 +132,8 @@
   "theme_light": "光",
   "theme_system_black": "跟隨系統 (黑色)",
   "theme_system": "跟隨系統",
+  "timer_remaining": "{{tea_name}}：剩餘{{time_remaining}}",
+  "timer_silent": "靜音",
   "tutorial_info": "如何使用 {{app_name}}",
   "tutorial_text1": "歡迎使用 {{app_name}}，這是一個簡單的茶計時器應用程序。",
   "tutorial_text2": "添加到 {{teas_max}} 茶，並根據自己的喜好自定義它們。",

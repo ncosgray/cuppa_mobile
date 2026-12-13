@@ -13,6 +13,7 @@
 // Cuppa timer button list
 // - Start, confirm, cancel timers
 
+import 'package:cuppa_mobile/common/accessibility.dart';
 import 'package:cuppa_mobile/common/colors.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/dialogs.dart';
@@ -307,10 +308,13 @@ class _TeaButtonListState extends State<TeaButtonList> {
         );
         return FadeTransition(
           opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.9, end: 1).animate(curved),
-            child: child,
-          ),
+          // Reduce Motion keeps the fade but drops the zoom
+          child: MediaQuery.disableAnimationsOf(context)
+              ? child
+              : ScaleTransition(
+                  scale: Tween<double>(begin: 0.9, end: 1).animate(curved),
+                  child: child,
+                ),
         );
       },
     ).whenComplete(() => _settingsDialogContext = null);
@@ -331,6 +335,7 @@ class _TeaButtonListState extends State<TeaButtonList> {
       Provider.of<AppProvider>(context, listen: false),
       resume: resume,
     );
+    if (!resume) announceTimerStart(context, tea);
 
     if (autoScroll) {
       // Ensure we are on the home screen (timer page)

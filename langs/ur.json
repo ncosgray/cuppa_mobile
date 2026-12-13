@@ -132,6 +132,8 @@
   "theme_light": "روشنی",
   "theme_system_black": "نظام کی پیروی کریں (سیاہ)",
   "theme_system": "نظام کی پیروی کریں",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} باقی",
+  "timer_silent": "خاموش",
   "tutorial_info": "{{app_name}} کا استعمال کیسے کریں",
   "tutorial_text1": "ایک سادہ چائے ٹائمر اپلی کیشن {{app_name}} میں خوش آمدید.",
   "tutorial_text2": "چائے {{teas_max}} میں شامل کریں اور انہیں اپنی پسند کے مطابق بنائیں.",

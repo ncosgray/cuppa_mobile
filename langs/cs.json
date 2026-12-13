@@ -132,6 +132,8 @@
   "theme_light": "Světlo",
   "theme_system_black": "Sledujte systém (Černý)",
   "theme_system": "Sledujte systém",
+  "timer_remaining": "{{tea_name}}: zbývá {{time_remaining}}",
+  "timer_silent": "Tichý režim",
   "tutorial_info": "Jak se přípravek {{app_name}} používá",
   "tutorial_text1": "Vítejte v {{app_name}}, jednoduché aplikaci na časovač čaje.",
   "tutorial_text2": "Přidejte až {{teas_max}} čajů a přizpůsobte si je podle svých představ.",

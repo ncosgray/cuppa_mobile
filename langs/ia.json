@@ -132,6 +132,8 @@
   "theme_light": "Clar",
   "theme_system_black": "Sequer le systema (Nigre)",
   "theme_system": "Sequer le systema",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} restante",
+  "timer_silent": "Silente",
   "tutorial_info": "Comenciar le uso de {{app_name}}",
   "tutorial_text1": "Benvenite in {{app_name}}, un application simple de temporisator de the.",
   "tutorial_text2": "Adde usque a {{teas_max}} thes e personalisalos a tu gusto.",

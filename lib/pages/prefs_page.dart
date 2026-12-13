@@ -220,7 +220,10 @@ class _PrefsWidgetState extends State<PrefsWidget>
                       _navIndex = index;
                     });
                     _teasScrollListener();
-                    _navController.forward(from: 0);
+                    // Reduce Motion swaps tabs without sliding
+                    if (!MediaQuery.disableAnimationsOf(context)) {
+                      _navController.forward(from: 0);
+                    }
                     _syncNavBarSurface();
                   },
                   items: [

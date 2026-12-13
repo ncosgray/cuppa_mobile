@@ -132,6 +132,8 @@
   "theme_light": "Hell",
   "theme_system_black": "Wéi System (Schwaarz)",
   "theme_system": "Wéi System",
+  "timer_remaining": "{{tea_name}}: nach {{time_remaining}}",
+  "timer_silent": "Roueg",
   "tutorial_info": "Verwendung vun {{app_name}}",
   "tutorial_text1": "Wëllkomm zu {{app_name}}, enger einfacher Téi-Timer App.",
   "tutorial_text2": "Maacht bis zu {{teas_max}} dobäi, a modifizéiert se no ären Geschmaach.",

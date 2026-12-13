@@ -215,6 +215,8 @@ enum AppString {
   theme_light('theme_light'),
   theme_system('theme_system'),
   theme_system_black('theme_system_black'),
+  timer_remaining('timer_remaining'),
+  timer_silent('timer_silent'),
   tutorial('tutorial'),
   tutorial_info('tutorial_info'),
   tutorial_text1('tutorial_text1'),
@@ -250,12 +252,14 @@ enum AppString {
     int currentInfusion = 0,
     int totalInfusions = 0,
     String buildNumber = '',
+    String timeRemaining = '',
   }) {
     return AppLocalizations.translate(key)
         .replaceAll('{{tea_name}}', teaName)
         .replaceAll('{{current_infusion}}', currentInfusion.toString())
         .replaceAll('{{total_infusions}}', totalInfusions.toString())
         .replaceAll('{{build_number}}', buildNumber)
+        .replaceAll('{{time_remaining}}', timeRemaining)
         .replaceAll('{{app_name}}', appName)
         .replaceAll('{{favorites_max}}', favoritesMaxCount.toString())
         .replaceAll('{{teas_max}}', teasMaxCount.toString())

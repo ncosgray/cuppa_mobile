@@ -132,6 +132,8 @@
   "theme_light": "Clair",
   "theme_system_black": "Suivre le système (Noir)",
   "theme_system": "Suivre le système",
+  "timer_remaining": "{{tea_name}} : il reste {{time_remaining}}",
+  "timer_silent": "Silencieux",
   "tutorial_info": "Comment utiliser {{app_name}}",
   "tutorial_text1": "Bienvenue sur {{app_name}}, une application simple de compte à rebours de temps d'infusion.",
   "tutorial_text2": "Ajoutez jusqu'à {{teas_max}} infusions et paramétrez-les comme vous voulez.",

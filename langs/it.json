@@ -132,6 +132,8 @@
   "theme_light": "Chiaro",
   "theme_system_black": "Segui il sistema (Nero)",
   "theme_system": "Segui il sistema",
+  "timer_remaining": "{{tea_name}}: mancano {{time_remaining}}",
+  "timer_silent": "Silenzioso",
   "tutorial_info": "Come usare {{app_name}}",
   "tutorial_text1": "Benvenuto su {{app_name}}, una semplice app per il timer del tè.",
   "tutorial_text2": "Aggiungi fino a {{teas_max}} tè e personalizzali a tuo piacimento.",

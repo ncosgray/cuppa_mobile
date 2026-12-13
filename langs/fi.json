@@ -132,6 +132,8 @@
   "theme_light": "Vaalea",
   "theme_system_black": "Järjestelmän mukaan (Musta)",
   "theme_system": "Järjestelmän mukaan",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} jäljellä",
+  "timer_silent": "Äänetön",
   "tutorial_info": "Miten {{app_name}} käytetään",
   "tutorial_text1": "Tervetuloa {{app_name}}, yksinkertaiseen teeajastinsovellukseen.",
   "tutorial_text2": "Lisää jopa {{teas_max}} teetä ja muokkaa niitä mieleiseksesi.",

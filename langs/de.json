@@ -132,6 +132,8 @@
     "theme_light": "Hell",
     "theme_system_black": "System folgen (Schwarz)",
     "theme_system": "System folgen",
+    "timer_remaining": "{{tea_name}}: noch {{time_remaining}}",
+    "timer_silent": "Stumm",
     "tutorial_info": "Wie verwendet man {{app_name}}?",
     "tutorial_text1": "Willkommen zu {{app_name}}, einer simplen Tee-Timer App.",
     "tutorial_text2": "Fügen Sie bis zu {{teas_max}} Teesorten hinzu und passen Sie diese nach Ihren Wünschen an.",

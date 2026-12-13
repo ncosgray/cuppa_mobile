@@ -132,6 +132,8 @@
   "theme_light": "İşıqlı",
   "theme_system_black": "Sistemi izlə (Qara)",
   "theme_system": "Sistemi izlə",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} qaldı",
+  "timer_silent": "Səssiz",
   "tutorial_info": "{{app_name}} nı necə istifadə etmək lazımdır?",
   "tutorial_text1": "{{app_name}} adlı sadə çay taymeri tətbiqinə xoş gəlmisiniz.",
   "tutorial_text2": "{{teas_max}} - ə kimi çay əlavə edin və onları zövqünüzə görə fərdiləşdirin.",

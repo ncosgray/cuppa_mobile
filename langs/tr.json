@@ -132,6 +132,8 @@
   "theme_light": "Açık",
   "theme_system_black": "Sistemi takip et (Siyah)",
   "theme_system": "Sistemi takip et",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} kaldı",
+  "timer_silent": "Sessiz",
   "tutorial_info": "{{app_name}} nasıl kullanılır",
   "tutorial_text1": "Basit bir çay zamanlayıcı uygulaması olan {{app_name}}'ya hoş geldiniz.",
   "tutorial_text2": "{{teas_max}} kadar çay ekleyin ve beğeninize göre özelleştirin.",

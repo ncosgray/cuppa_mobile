@@ -132,6 +132,8 @@
   "theme_light": "Solas",
   "theme_system_black": "Lean an córas (Dubh)",
   "theme_system": "Lean an córas",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} fágtha",
+  "timer_silent": "Ciúin",
   "tutorial_info": "Conas {{app_name}} a úsáid",
   "tutorial_text1": "Fáilte go {{app_name}}, aip simplí lasc ama tae.",
   "tutorial_text2": "Cuir suas le {{teas_max}} tae agus iad a shaincheapadh ar do thaitneamh.",

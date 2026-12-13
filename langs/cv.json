@@ -132,6 +132,8 @@
   "theme_light": "Ҫутӑ",
   "theme_system_black": "Системӑри пек (Хура)",
   "theme_system": "Системӑри пек",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} юлнӑ",
+  "timer_silent": "Сасӑсӑр",
   "tutorial_info": "{{app_name}} мӗнле усӑ курмалла",
   "tutorial_text1": "Килӗрех {{app_name}}, таймерпа чей хатӗрлемелли ансат приложени.",
   "tutorial_text2": "{{teas_max}} сорт таран чей хушӑр та вӗсене хӑвӑр килӗшнӗ пек ӗнерлӗр.",

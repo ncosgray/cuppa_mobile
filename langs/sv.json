@@ -132,6 +132,8 @@
   "theme_light": "Ljust",
   "theme_system_black": "Följ systemet (Mörkt)",
   "theme_system": "Följ systemet",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} kvar",
+  "timer_silent": "Ljudlös",
   "tutorial_info": "Hur använder man {{app_name}}",
   "tutorial_text1": "Välkommen till {{app_name}}, en enkel te-timer-app.",
   "tutorial_text2": "Lägg till upp till {{teas_max}} te och anpassa dem efter eget tycke.",

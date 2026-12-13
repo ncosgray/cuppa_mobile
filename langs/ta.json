@@ -132,6 +132,8 @@
     "theme_light": "ஒளி",
     "theme_system_black": "அமைப்பைப் பின்பற்றவும் (கருப்பு)",
     "theme_system": "அமைப்பைப் பின்தொடரவும்",
+    "timer_remaining": "{{tea_name}}: {{time_remaining}} மீதமுள்ளது",
+    "timer_silent": "அமைதி",
     "tutorial_info": "{{app_name}} beed பயன்படுத்துவது எப்படி",
     "tutorial_text1": "எளிய தேநீர் நேரங்குறிகருவி பயன்பாடான {{app_name}} க்கு வருக.",
     "tutorial_text2": "{{teas_max}} teas வரை சேர்த்து அவற்றை உங்கள் விருப்பப்படி தனிப்பயனாக்கவும்.",

@@ -12,6 +12,7 @@
 
 // Cuppa timer countdown widget
 
+import 'package:cuppa_mobile/common/accessibility.dart';
 import 'package:cuppa_mobile/common/colors.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/helpers.dart';
@@ -146,31 +147,49 @@ class _TimerCountdownWidgetState extends State<TimerCountdownWidget> {
             visible: _showTimerAdjustments || !hideIncrements,
             child: timer != null ? _silenceButton(timer) : SizedBox.shrink(),
           ),
-          IgnorePointer(
-            ignoring: timer == null || !hideIncrements,
-            child: GestureDetector(
-              // Toggle display of timer increment and mute buttons
-              onTap: () => setState(() {
-                _showTimerAdjustments = !_showTimerAdjustments;
-                _hideTimerAdjustmentsDelay = hideTimerAdjustmentsDelay;
-              }),
-              // Timer time remaining
-              child: AnimatedScale(
-                scale: timer?.timerSeconds == 1 ? 1.04 : 1.0,
-                duration: const Duration(seconds: 1),
-                curve: Curves.easeOutExpo,
-                child: SizedBox(
-                  width: text.length * 96.0,
-                  child: Container(
-                    padding: timerPadding,
-                    alignment: .center,
-                    child: Text(
-                      text,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: .clip,
-                      textScaler: .noScaling,
-                      style: textStyleTimer,
+          // Read as words with the tea name; tapping reveals adjustments
+          Semantics(
+            container: true,
+            button: timer != null && hideIncrements,
+            label: timer?.tea == null
+                ? null
+                : timerRemainingLabel(
+                    context,
+                    timer!.tea!.name,
+                    timer.timerSeconds,
+                  ),
+            onTapHint: AppString.adjust_button.translate(),
+            child: IgnorePointer(
+              ignoring: timer == null || !hideIncrements,
+              child: GestureDetector(
+                // Toggle display of timer increment and mute buttons
+                onTap: () => setState(() {
+                  _showTimerAdjustments = !_showTimerAdjustments;
+                  _hideTimerAdjustmentsDelay = hideTimerAdjustmentsDelay;
+                }),
+                // Timer time remaining
+                child: AnimatedScale(
+                  scale:
+                      timer?.timerSeconds == 1 &&
+                          !MediaQuery.disableAnimationsOf(context)
+                      ? 1.04
+                      : 1.0,
+                  duration: const Duration(seconds: 1),
+                  curve: Curves.easeOutExpo,
+                  child: SizedBox(
+                    width: text.length * 96.0,
+                    child: Container(
+                      padding: timerPadding,
+                      alignment: .center,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: .clip,
+                        textScaler: .noScaling,
+                        style: textStyleTimer,
+                        semanticsLabel: '',
+                      ),
                     ),
                   ),
                 ),
@@ -198,19 +217,25 @@ class _TimerCountdownWidgetState extends State<TimerCountdownWidget> {
   Widget _silenceButton(TeaTimer timer) {
     return Container(
       margin: smallDefaultPadding,
-      child: IconButton(
-        // Toggle silent status for this timer
-        onPressed: () {
-          setState(
-            () => toggleTimerSilence(
-              timer,
-              Provider.of<AppProvider>(context, listen: false),
-            ),
-          );
-          _hideTimerAdjustmentsDelay = hideTimerAdjustmentsDelay;
-        },
-        // Button with speaker icon
-        icon: (timer.tea?.isSilent ?? false) ? mutedIcon : unmutedIcon,
+      child: MergeSemantics(
+        child: Semantics(
+          label: AppString.timer_silent.translate(),
+          toggled: timer.tea?.isSilent ?? false,
+          child: IconButton(
+            // Toggle silent status for this timer
+            onPressed: () {
+              setState(
+                () => toggleTimerSilence(
+                  timer,
+                  Provider.of<AppProvider>(context, listen: false),
+                ),
+              );
+              _hideTimerAdjustmentsDelay = hideTimerAdjustmentsDelay;
+            },
+            // Button with speaker icon
+            icon: (timer.tea?.isSilent ?? false) ? mutedIcon : unmutedIcon,
+          ),
+        ),
       ),
     );
   }
@@ -234,19 +259,23 @@ class _TimerCountdownWidgetState extends State<TimerCountdownWidget> {
           );
           _hideTimerAdjustmentsDelay = hideTimerAdjustmentsDelay;
         },
-        // Button with +/- icon and increment amount
-        child: Column(
-          children: [
-            Icon(
-              secs > 0 ? incrementPlusIcon : incrementMinusIcon,
-              color: timerForegroundColor,
-              size: 28,
-            ),
-            Text(
-              '$buttonValue$buttonValueUnit',
-              style: textStyleTimerIncrement,
-            ),
-          ],
+        // Button with +/- icon and increment amount, read as "+30 seconds"
+        child: Semantics(
+          label: '${secs > 0 ? '+' : '-'}${spokenTimer(context, secs.abs())}',
+          excludeSemantics: true,
+          child: Column(
+            children: [
+              Icon(
+                secs > 0 ? incrementPlusIcon : incrementMinusIcon,
+                color: timerForegroundColor,
+                size: 28,
+              ),
+              Text(
+                '$buttonValue$buttonValueUnit',
+                style: textStyleTimerIncrement,
+              ),
+            ],
+          ),
         ),
       ),
     );

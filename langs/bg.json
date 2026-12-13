@@ -132,6 +132,8 @@
   "theme_light": "Светло",
   "theme_system_black": "Следвай система (черно)",
   "theme_system": "Следвай система",
+  "timer_remaining": "{{tea_name}}: остават {{time_remaining}}",
+  "timer_silent": "Без звук",
   "tutorial_info": "Как да използвате {{app_name}}",
   "tutorial_text1": "Добре дошли в {{app_name}} елементарен отброяч за приготвянето на чай.",
   "tutorial_text2": "Добави към {{teas_max}} чайове и ги поправете по вашо харесване.",

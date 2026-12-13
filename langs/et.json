@@ -132,6 +132,8 @@
   "theme_light": "Valgus",
   "theme_system_black": "Kasuta süsteemset teemat (must)",
   "theme_system": "Jälgi süsteemi",
+  "timer_remaining": "{{tea_name}}: jäänud {{time_remaining}}",
+  "timer_silent": "Hääletu",
   "tutorial_info": "{{app_name}}'i kasutamine",
   "tutorial_text1": "Tere tulemast {{app_name}}, lihtsasse teetaimeri rakendusse.",
   "tutorial_text2": "Lisage kuni {{teas_max}} teed ja kohandage neid oma maitse järgi.",

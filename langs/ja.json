@@ -132,6 +132,8 @@
   "theme_light": "ライト",
   "theme_system_black": "システムに従う(黒)",
   "theme_system": "システムに従う",
+  "timer_remaining": "{{tea_name}}：残り{{time_remaining}}",
+  "timer_silent": "サイレント",
   "tutorial_info": "{{app_name}} の使用方法",
   "tutorial_text1": "シンプルなティータイマーアプリ {{app_name}} へようこそ。",
   "tutorial_text2": "{{teas_max}} 個のお茶を追加して、好みに合わせてカスタマイズしてください。",

@@ -132,6 +132,8 @@
   "theme_light": "Light",
   "theme_system_black": "Follow system (Black)",
   "theme_system": "Follow system",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} remaining",
+  "timer_silent": "Silent",
   "tutorial_info": "How to use {{app_name}}",
   "tutorial_text1": "Welcome to {{app_name}}, a simple tea timer app.",
   "tutorial_text2": "Add up to {{teas_max}} teas and customize them to your liking.",

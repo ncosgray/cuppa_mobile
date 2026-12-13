@@ -132,6 +132,8 @@
   "theme_light": "Klè",
   "theme_system_black": "Swiv sistèm (Noua)",
   "theme_system": "Swiv sistèm",
+  "timer_remaining": "{{tea_name}}: rete {{time_remaining}}",
+  "timer_silent": "San son",
   "tutorial_info": "Ki jan yo sèvi ak {{app_name}}",
   "tutorial_text1": "Byenveni nan {{app_name}}, yon app revèy senp.",
   "tutorial_text2": "Ajoute jiska {{teas_max}} te ak Customize yo nan gou ou.",

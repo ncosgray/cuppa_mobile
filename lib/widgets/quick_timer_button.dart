@@ -13,6 +13,7 @@
 // Quick Timer button widget
 // - Floating button to start or cancel a Quick Timer
 
+import 'package:cuppa_mobile/common/accessibility.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/icons.dart';
 import 'package:cuppa_mobile/common/platform_adaptive.dart';
@@ -93,5 +94,6 @@ Future<Null> openQuickTimerDialog(BuildContext context) async {
     // Save and start a timer
     provider.setQuickTimer(quickTimerLabel, result.brewTime);
     setTimer(provider.quickTimer, provider);
+    if (context.mounted) announceTimerStart(context, provider.quickTimer);
   }
 }

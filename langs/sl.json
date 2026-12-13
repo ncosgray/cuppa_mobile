@@ -132,6 +132,8 @@
     "theme_light": "Svetla",
     "theme_system_black": "Enaka sistemski (Črn)",
     "theme_system": "Enaka sistemski",
+    "timer_remaining": "{{tea_name}}: še {{time_remaining}}",
+    "timer_silent": "Tiho",
     "tutorial_info": "Kako uporabljati zdravilo {{app_name}}",
     "tutorial_text1": "Dobrodošli v {{app_name}}, preprosti aplikaciji za časovnik čaja.",
     "tutorial_text2": "Dodajte do {{teas_max}} čaja in jih prilagodite po vašem okusu.",

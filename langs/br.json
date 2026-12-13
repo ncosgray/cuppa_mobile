@@ -132,6 +132,8 @@
   "theme_light": "Sklaer",
   "theme_system_black": "Evel ar reizhad (Du)",
   "theme_system": "Evel ar reizhad",
+  "timer_remaining": "{{tea_name}}: {{time_remaining}} a chom",
+  "timer_silent": "Didrouz",
   "tutorial_info": "Penaos implijout {{app_name}}",
   "tutorial_text1": "Degemer mat e {{app_name}}, un arload eeun evit an te.",
   "tutorial_text2": "Ouzhpennit betek {{teas_max}} teoù ha personelait anezho diouzh ho c'hoant.",

@@ -1270,11 +1270,14 @@ Function()? adaptiveOnPressed(
                 pageBuilder: (_, _, _) => route,
                 transitionDuration: transitionAnimationDuration,
                 reverseTransitionDuration: transitionAnimationDuration,
-                transitionsBuilder: (_, animation, _, child) {
-                  return SlideTransition(
-                    position: animation.drive(_slideUpTween),
-                    child: child,
-                  );
+                transitionsBuilder: (context, animation, _, child) {
+                  // Reduce Motion fades in place of the slide, as iOS does
+                  return MediaQuery.disableAnimationsOf(context)
+                      ? FadeTransition(opacity: animation, child: child)
+                      : SlideTransition(
+                          position: animation.drive(_slideUpTween),
+                          child: child,
+                        );
                 },
               )
             : GlassPageRoute<void>(builder: (_) => route),

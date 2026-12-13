@@ -132,6 +132,8 @@
   "theme_light": "Licht",
   "theme_system_black": "Systeemthema (zwart)",
   "theme_system": "Systeemthema",
+  "timer_remaining": "{{tea_name}}: nog {{time_remaining}}",
+  "timer_silent": "Stil",
   "tutorial_info": "Hoe gebruik ik {{app_name}}?",
   "tutorial_text1": "Welkom in {{app_name}}, een eenvoudige theekookwekkerapp.",
   "tutorial_text2": "Voeg tot wel {{teas_max}} theeën toe en zet alle instellingen naar eigen hand.",

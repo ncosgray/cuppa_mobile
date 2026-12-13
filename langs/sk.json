@@ -132,6 +132,8 @@
   "theme_light": "Svetlo",
   "theme_system_black": "Systém sledovania (čierna)",
   "theme_system": "Postupujte podľa systému",
+  "timer_remaining": "{{tea_name}}: zostáva {{time_remaining}}",
+  "timer_silent": "Tichý režim",
   "tutorial_info": "Ako používať {{app_name}}",
   "tutorial_text1": "Vitajte v {{app_name}}, jednoduchej aplikácii časovača čaju.",
   "tutorial_text2": "Pridajte až {{teas_max}} čajov a prispôsobte ich podľa svojich predstáv.",
