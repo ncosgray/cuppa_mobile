@@ -319,7 +319,7 @@ Widget adaptiveNavBarActionButton(
       ),
       stretch: _navBarButtonStretch,
       useOwnLayer: true,
-      settings: liquidGlassSettings,
+      settings: _liquidGlassSettingsOf(context),
       child: IconTheme(
         data: IconThemeData(color: primaryColor, size: _navBarIconSize),
         child: icon,
@@ -402,7 +402,11 @@ class PlatformAdaptiveDialog extends StatelessWidget {
       );
     }
 
+    // Minimal quality is the only path that keeps an opaque tint fully opaque
+    final bool reduceTransparency = _reduceTransparency(context);
     return GlassDialog(
+      settings: reduceTransparency ? _overlayPlatterSettings(context) : null,
+      quality: reduceTransparency ? .minimal : null,
       title: title,
       content: message ?? content,
       actions: [
@@ -496,7 +500,8 @@ class _CupertinoAlertCard extends StatelessWidget {
                 child: GlassContainer.card(
                   useOwnLayer: true,
                   settings: _overlayPlatterSettings(context),
-                  quality: .premium,
+                  // Minimal keeps the opaque Reduce Transparency tint opaque
+                  quality: _reduceTransparency(context) ? .minimal : .premium,
                   shape: const LiquidRoundedSuperellipse(
                     borderRadius: dialogRadius,
                   ),
@@ -963,7 +968,11 @@ class PlatformAdaptiveNavBar extends StatelessWidget
       // sets the shell's inset.
       return _NavBarBounds(
         child: GlassAppBar.pinned(
-          buttonSettings: liquidGlassSettings,
+          buttonSettings: _liquidGlassSettingsOf(context),
+          // Scrolled-under content can't show through, as on native bars
+          backdropTint: _reduceTransparency(context)
+              ? Theme.of(context).scaffoldBackgroundColor
+              : null,
           largeTitleController: largeTitleController,
           // Supplied as a leading item; the shell's own back button can't be tinted
           backButton: false,
@@ -1317,18 +1326,37 @@ class PlatformAdaptiveBottomNavBar extends StatelessWidget {
         unselectedLabelColor: labelColor,
         indicatorColor: primaryColor.withValues(alpha: 0.1),
         glowDuration: shortAnimationDuration,
-        settings: liquidGlassSettings,
+        settings: _liquidGlassSettingsOf(context),
       );
 
       // In iPhone Duo's vertical strip the bar positions itself
       if (inVerticalBarStrip(context)) return tabBar;
 
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 24),
+      final bool reduceTransparency = _reduceTransparency(context);
+      final Widget bar = Padding(
+        padding: EdgeInsets.only(top: reduceTransparency ? 12 : 0, bottom: 24),
         child: Row(
           mainAxisAlignment: .center,
           children: [SizedBox(width: barWidth, child: tabBar)],
         ),
+      );
+      if (!reduceTransparency) return bar;
+
+      // Opaque band behind the bar, as native tab bars get
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border(
+            top: BorderSide(
+              color: resolveGlassSolidSurfaceColor(
+                context,
+                override: CupertinoColors.separator,
+              ),
+              width: 0,
+            ),
+          ),
+        ),
+        child: bar,
       );
     } else {
       return BottomNavigationBar(
@@ -1342,8 +1370,33 @@ class PlatformAdaptiveBottomNavBar extends StatelessWidget {
 }
 
 // Chrome glass, passed explicitly: as globalSettings it unfrosts GlassDialog
-final liquidGlassSettings = LiquidGlassSettings(
+final _liquidGlassSettings = LiquidGlassSettings(
   shadow: [BoxShadow(color: shadowColor, blurRadius: 12)],
+);
+
+// Under Reduce Transparency, chrome goes solid like native controls do
+bool _reduceTransparency(BuildContext context) =>
+    GlassAccessibilityData.of(context).reduceTransparency;
+
+LiquidGlassSettings _liquidGlassSettingsOf(BuildContext context) =>
+    _reduceTransparency(context)
+    ? _liquidGlassSettings.copyWith(
+        glassColor: GlassThemeData.of(context).settingsFor(context)?.glassColor,
+      )
+    : _liquidGlassSettings;
+
+// Opaque tints for theme-resolved glass; chrome reads its tint from here too
+final GlassThemeData reduceTransparencyGlassTheme = GlassThemeData(
+  light: GlassThemeVariant.light.copyWith(
+    settings: GlassThemeSettings.ios27Light.copyWith(
+      glassColor: kGlassSolidSurfaceLight,
+    ),
+  ),
+  dark: GlassThemeVariant.dark.copyWith(
+    settings: GlassThemeSettings.ios27Dark.copyWith(
+      glassColor: kGlassSolidSurfaceDark,
+    ),
+  ),
 );
 
 // Show a dialog route appropriate to platform; on iOS the glass materializes,

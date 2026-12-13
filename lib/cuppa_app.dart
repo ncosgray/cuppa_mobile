@@ -13,9 +13,11 @@
 // Cuppa app builder
 // - Intialize globals, theme, localization
 
+import 'package:cuppa_mobile/common/accessibility.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/globals.dart';
 import 'package:cuppa_mobile/common/local_notifications.dart';
+import 'package:cuppa_mobile/common/platform_adaptive.dart';
 import 'package:cuppa_mobile/common/themes.dart';
 import 'package:cuppa_mobile/data/localization.dart';
 import 'package:cuppa_mobile/data/prefs.dart';
@@ -65,7 +67,10 @@ Future<void> initializeApp({bool testing = false}) async {
 
   // Initialize Liquid Glass for iOS
   if (Platform.isIOS) {
-    await LiquidGlassWidgets.initialize();
+    await Future.wait([
+      LiquidGlassWidgets.initialize(),
+      initializeAccessibility(),
+    ]);
   }
 }
 
@@ -120,10 +125,27 @@ class CuppaApp extends StatelessWidget {
                         final bool useShell =
                             MediaQuery.orientationOf(context) == .portrait ||
                             (inset.left > 0) != (inset.right > 0);
-                        return Overlay.wrap(
-                          child: useShell
-                              ? GlassNavigationShell(child: child!)
-                              : child!,
+                        // Flutter's highContrast omits Reduce Transparency
+                        return ValueListenableBuilder<bool>(
+                          valueListenable: reduceTransparency,
+                          builder: (context, reduce, _) {
+                            final bool reduceGlass =
+                                reduce || MediaQuery.highContrastOf(context);
+                            // Theme stays mounted so toggling keeps nav state
+                            return GlassAccessibilityScope(
+                              reduceTransparency: reduceGlass,
+                              child: GlassTheme(
+                                data: reduceGlass
+                                    ? reduceTransparencyGlassTheme
+                                    : GlassThemeData.fallback(),
+                                child: Overlay.wrap(
+                                  child: useShell
+                                      ? GlassNavigationShell(child: child!)
+                                      : child!,
+                                ),
+                              ),
+                            );
+                          },
                         );
                       }
                     : null,

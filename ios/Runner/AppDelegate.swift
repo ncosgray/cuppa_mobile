@@ -50,6 +50,29 @@ import intelligence
       }
     }
 
+    // Reduce Transparency, which Flutter does not expose
+    let accessibilityChannel = FlutterMethodChannel(
+      name: "cuppa_accessibility",
+      binaryMessenger: engineBridge.pluginRegistry.registrar(forPlugin: "CuppaAccessibility")!.messenger(),
+    )
+    accessibilityChannel.setMethodCallHandler { call, result in
+      guard call.method == "getReduceTransparency" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(UIAccessibility.isReduceTransparencyEnabled)
+    }
+    NotificationCenter.default.addObserver(
+      forName: UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+      object: nil,
+      queue: .main,
+    ) { _ in
+      accessibilityChannel.invokeMethod(
+        "reduceTransparencyChanged",
+        arguments: UIAccessibility.isReduceTransparencyEnabled,
+      )
+    }
+
     // Setup for intelligence plugin
     IntelligencePlugin.storage.attachListener {
       AppShortcuts.updateAppShortcutParameters()
