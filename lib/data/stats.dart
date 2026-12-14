@@ -388,7 +388,8 @@ enum DecimalQuery {
 // String queries
 enum StringQuery {
   morningTea(_morningTeaSQL),
-  afternoonTea(_afternoonTeaSQL);
+  afternoonTea(_afternoonTeaSQL),
+  lastTea(_lastTeaSQL);
 
   const StringQuery(this.sql);
 
@@ -423,6 +424,12 @@ enum StringQuery {
     GROUP BY stat.$statsColumnId
     ORDER BY COUNT(*) DESC
     LIMIT 1''';
+  static const _lastTeaSQL =
+      '''SELECT $statsColumnName AS string
+      FROM $statsTable
+      WHERE $statsColumnId <> $quickTimerTeaID
+      ORDER BY $statsColumnTimerStartTime DESC
+      LIMIT 1''';
 }
 
 // List queries

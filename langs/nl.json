@@ -96,6 +96,7 @@
   "stats_header": "Rapport over het gebruik van de theetimer",
   "stats_include_deleted": "Verwijderde theeën in de grafiek opnemen",
   "stats_infusions": "Extra infusies",
+  "stats_last_tea": "Laatst gezet",
   "stats_no_data_1": "Nog geen gegevens!",
   "stats_no_data_2": "Start een timer om statistieken te verzamelen.",
   "stats_quick_timer": "Snelle timers zijn gestart",

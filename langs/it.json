@@ -96,6 +96,7 @@
   "stats_header": "Rapporto sull'utilizzo del timer da tè",
   "stats_include_deleted": "Includi i tè eliminati nel grafico",
   "stats_infusions": "Infusioni aggiuntive",
+  "stats_last_tea": "Preparato più di recente",
   "stats_no_data_1": "Nessun dato ancora!",
   "stats_no_data_2": "Avvia un timer per iniziare a raccogliere statistiche.",
   "stats_quick_timer": "I timer rapidi sono iniziati",
