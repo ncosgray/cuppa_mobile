@@ -319,6 +319,8 @@ Widget adaptiveNavBarActionButton(
       ),
       stretch: _navBarButtonStretch,
       useOwnLayer: true,
+      // Shell chrome renders premium; unset, a lone button falls to standard
+      quality: .premium,
       settings: _liquidGlassSettingsOf(context),
       child: IconTheme(
         data: IconThemeData(color: primaryColor, size: _navBarIconSize),
@@ -402,11 +404,10 @@ class PlatformAdaptiveDialog extends StatelessWidget {
       );
     }
 
-    // Minimal quality is the only path that keeps an opaque tint fully opaque
-    final bool reduceTransparency = _reduceTransparency(context);
     return GlassDialog(
-      settings: reduceTransparency ? _overlayPlatterSettings(context) : null,
-      quality: reduceTransparency ? .minimal : null,
+      settings: _overlayPlatterSettings(context),
+      // Minimal quality is the only path that keeps an opaque tint fully opaque
+      quality: _reduceTransparency(context) ? .minimal : null,
       title: title,
       content: message ?? content,
       actions: [
@@ -524,12 +525,23 @@ class _CupertinoAlertCard extends StatelessWidget {
   }
 }
 
-// Theme glass with GlassDialog's full overlay frost, so text can't ghost through
+// Theme glass, fully frosted and densely tinted unless Reduce Transparency
 LiquidGlassSettings? _overlayPlatterSettings(BuildContext context) =>
     GlassThemeData.of(context)
         .settingsFor(context)
         ?.applyTo(const LiquidGlassSettings())
-        .copyWith(frostOpacity: 1);
+        .copyWith(
+          frost: _glassFrost,
+          frostOpacity: 1,
+          glassColor: _reduceTransparency(context)
+              ? null
+              : (GlassTheme.brightnessOf(context) == .dark
+                        ? kGlassSolidSurfaceDarkElevated
+                        : kGlassSolidSurfaceLight)
+                    .withValues(alpha: _overlayPlatterTintAlpha),
+        );
+
+const double _overlayPlatterTintAlpha = 0.8;
 
 // Selector list rendered as an iOS 26 action sheet
 class _CupertinoSelectList extends StatelessWidget {
@@ -1372,8 +1384,12 @@ class PlatformAdaptiveBottomNavBar extends StatelessWidget {
   }
 }
 
+// Chrome and dialog frost, wider than iOS 27's 8 so busy content doesn't show
+const double _glassFrost = 16;
+
 // Chrome glass, passed explicitly: as globalSettings it unfrosts GlassDialog
 final _liquidGlassSettings = LiquidGlassSettings(
+  frost: _glassFrost,
   shadow: [BoxShadow(color: shadowColor, blurRadius: 12)],
 );
 
@@ -1381,8 +1397,9 @@ final _liquidGlassSettings = LiquidGlassSettings(
 bool _reduceTransparency(BuildContext context) =>
     GlassAccessibilityData.of(context).reduceTransparency;
 
+// Dark and Reduce Transparency chrome take the theme tint; light stays clear
 LiquidGlassSettings _liquidGlassSettingsOf(BuildContext context) =>
-    _reduceTransparency(context)
+    _reduceTransparency(context) || GlassTheme.brightnessOf(context) == .dark
     ? _liquidGlassSettings.copyWith(
         glassColor: GlassThemeData.of(context).settingsFor(context)?.glassColor,
       )
