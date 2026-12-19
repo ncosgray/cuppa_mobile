@@ -1,0 +1,3 @@
+* Ek zamanlayıcı istatistikleri.
+* Bildirim ayarlarıyla ilgili sorunlar hakkında uyarı.
+* Dil çeviri güncellemeleri - Weblate aracılığıyla katkıda bulunun!

@@ -1,0 +1,2 @@
+* Ajustes de usabilidad varios y correcciones de errores pequeños.
+* Actualizaciones a traducciones; ¡contribuya a través de Weblate!
