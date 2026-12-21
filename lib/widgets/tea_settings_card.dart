@@ -266,6 +266,10 @@ class TeaSettingsCard extends StatelessWidget {
                   navigatorKey.currentContext!,
                   listen: false,
                 ).preNotify,
+                alarm: Provider.of<AppProvider>(
+                  navigatorKey.currentContext!,
+                  listen: false,
+                ).alarmNotify,
               );
               sendOngoingNotification(
                 tea.timerNotifyID!,

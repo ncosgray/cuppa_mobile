@@ -43,6 +43,7 @@ class AppProvider extends ChangeNotifier {
     _collectStats = Prefs.loadCollectStats() ?? _collectStats;
     _stackedView = Prefs.loadStackedView() ?? _stackedView;
     _preNotify = Prefs.loadPreNotify() ?? _preNotify;
+    _alarmNotify = Prefs.loadAlarmNotify() ?? _alarmNotify;
     _quickTimer = Prefs.loadQuickTimer() ?? _quickTimer;
 
     // Load teas from prefs
@@ -608,6 +609,15 @@ class AppProvider extends ChangeNotifier {
   set preNotify(bool newValue) {
     _preNotify = newValue;
     Prefs.saveSettings(preNotify: _preNotify);
+    notifyListeners();
+  }
+
+  // Setting: ring like an alarm when brewing is complete (Android only)
+  bool _alarmNotify = false;
+  bool get alarmNotify => _alarmNotify;
+  set alarmNotify(bool newValue) {
+    _alarmNotify = newValue;
+    Prefs.saveSettings(alarmNotify: _alarmNotify);
     notifyListeners();
   }
 }

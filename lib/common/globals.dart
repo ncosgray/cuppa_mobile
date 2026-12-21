@@ -23,6 +23,9 @@ import 'package:region_settings/region_settings.dart';
 bool skipNotify = false;
 bool skipTutorial = false;
 
+// Whether the OS has per-channel notification settings (Android 8+)
+bool hasNotifyChannelSettings = false;
+
 // Global navigator
 final navigatorKey = GlobalKey<NavigatorState>();
 
