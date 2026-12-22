@@ -311,6 +311,10 @@ abstract class Prefs {
     return sharedPrefs.getBool(prefPreNotify);
   }
 
+  static bool? loadAlarmNotify() {
+    return sharedPrefs.getBool(prefAlarmNotify);
+  }
+
   // Store setting(s) in shared prefs
   static void saveSettings({
     List<ExtraInfo>? showExtraList,
@@ -325,6 +329,7 @@ abstract class Prefs {
     bool? collectStats,
     bool? stackedView,
     bool? preNotify,
+    bool? alarmNotify,
   }) {
     if (showExtraList != null) {
       sharedPrefs.setStringList(
@@ -364,6 +369,9 @@ abstract class Prefs {
     }
     if (preNotify != null) {
       sharedPrefs.setBool(prefPreNotify, preNotify);
+    }
+    if (alarmNotify != null) {
+      sharedPrefs.setBool(prefAlarmNotify, alarmNotify);
     }
   }
 

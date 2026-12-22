@@ -14,6 +14,7 @@
 // - No iOS warning before permission has been requested
 // - No Android warning before permission has been requested
 // - Silent default suppressing the muted channel warning on Android
+// - Android channel choice and muted warning when ringing like an alarm
 
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/local_notifications.dart';
@@ -72,6 +73,30 @@ void main() {
         silent: true,
       ),
       NotifyIssue.disabled,
+    );
+  });
+
+  test('silent overrides alarm when choosing the Android channel', () {
+    expect(notifyChannelID(silent: false, alarm: false), notifyChannel);
+    expect(notifyChannelID(silent: false, alarm: true), notifyChannelAlarm);
+    expect(notifyChannelID(silent: true, alarm: false), notifyChannelSilent);
+    expect(notifyChannelID(silent: true, alarm: true), notifyChannelSilent);
+  });
+
+  test('Android muted warning checks the channel in use', () {
+    const List<AndroidNotificationChannel> channels = [
+      .new(notifyChannel, 'Timer notifications', importance: .high),
+      .new(
+        notifyChannelAlarm,
+        'Alarm notifications',
+        importance: .high,
+        playSound: false,
+      ),
+    ];
+    expect(notifyIssueAndroid(enabled: true, channels: channels), isNull);
+    expect(
+      notifyIssueAndroid(enabled: true, channels: channels, alarm: true),
+      NotifyIssue.muted,
     );
   });
 }

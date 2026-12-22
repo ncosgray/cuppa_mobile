@@ -113,6 +113,7 @@ void setTimer(Tea tea, AppProvider provider, {bool resume = false}) {
       tea.currentBrewTime,
       silent: provider.silentDefault,
       preNotify: provider.preNotify,
+      alarm: provider.alarmNotify,
     );
     sendOngoingNotification(timer.notifyID, tea.name, tea.timerEndTime);
     if (!provider.silentDefault) {
@@ -208,6 +209,7 @@ void incrementRunningTimer(TeaTimer timer, int secs, AppProvider provider) {
       tea.brewTimeRemaining,
       silent: tea.isSilent,
       preNotify: provider.preNotify,
+      alarm: provider.alarmNotify,
     );
     sendOngoingNotification(timer.notifyID, tea.name, tea.timerEndTime);
 
@@ -228,6 +230,7 @@ void toggleTimerSilence(TeaTimer timer, AppProvider provider) {
     tea.brewTimeRemaining,
     silent: tea.isSilent,
     preNotify: provider.preNotify,
+    alarm: provider.alarmNotify,
   );
   if (!tea.isSilent) {
     warnIfAlarmVolumeLow();
@@ -256,6 +259,7 @@ void advanceRunningInfusion(Tea tea, AppProvider provider) {
     tea.brewTimeRemaining,
     silent: tea.isSilent,
     preNotify: provider.preNotify,
+    alarm: provider.alarmNotify,
   );
   sendOngoingNotification(timer.notifyID, tea.name, tea.timerEndTime);
 }

@@ -62,6 +62,7 @@ void main() {
           collectStats: true,
           stackedView: true,
           preNotify: false,
+          alarmNotify: true,
         ),
         teaList: [teaA, teaB],
         stats: [stat],
@@ -84,6 +85,7 @@ void main() {
       expect(decoded.settings!.collectStats, true);
       expect(decoded.settings!.stackedView, true);
       expect(decoded.settings!.preNotify, false);
+      expect(decoded.settings!.alarmNotify, true);
 
       // Teas
       expect(decoded.teaList, isNotNull);

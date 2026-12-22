@@ -56,6 +56,7 @@ abstract class Export {
           collectStats: provider.collectStats,
           stackedView: provider.stackedView,
           preNotify: provider.preNotify,
+          alarmNotify: provider.alarmNotify,
         ),
         teaList: provider.teaList,
         stats: await Stats.getTeaStats(),
@@ -180,6 +181,10 @@ abstract class Export {
             provider.preNotify = exportData.settings!.preNotify!;
           }
 
+          if (exportData.settings!.alarmNotify != null) {
+            provider.alarmNotify = exportData.settings!.alarmNotify!;
+          }
+
           imported = true;
         }
 
@@ -261,6 +266,7 @@ class ExportSettings {
     this.collectStats,
     this.stackedView,
     this.preNotify,
+    this.alarmNotify,
   });
 
   // Factories
@@ -280,6 +286,7 @@ class ExportSettings {
       collectStats: tryCast<bool>(json[jsonKeyCollectStats]),
       stackedView: tryCast<bool>(json[jsonKeyStackedView]),
       preNotify: tryCast<bool>(json[jsonKeyPreNotify]),
+      alarmNotify: tryCast<bool>(json[jsonKeyAlarmNotify]),
     );
   }
 
@@ -297,6 +304,7 @@ class ExportSettings {
     jsonKeyCollectStats: collectStats,
     jsonKeyStackedView: stackedView,
     jsonKeyPreNotify: preNotify,
+    jsonKeyAlarmNotify: alarmNotify,
   };
 
   // Fields
@@ -314,4 +322,5 @@ class ExportSettings {
   bool? collectStats;
   bool? stackedView;
   bool? preNotify;
+  bool? alarmNotify;
 }
