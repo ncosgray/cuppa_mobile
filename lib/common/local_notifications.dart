@@ -153,8 +153,7 @@ Future<void> sendNotification(
           ? null
           : const RawResourceAndroidNotificationSound(notifySound),
       audioAttributesUsage: .alarm,
-      // Without this category, Do Not Disturb can mute the alert even though its
-      // channel uses alarm audio (seen on a Pixel with Android 17)
+      // Android 16+ plays alarm audio as notification audio unless the category is alarm
       category: silent ? null : .alarm,
     ),
     iOS: DarwinNotificationDetails(
