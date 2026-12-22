@@ -224,7 +224,6 @@ class _PrefsWidgetState extends State<PrefsWidget>
                     if (!MediaQuery.disableAnimationsOf(context)) {
                       _navController.forward(from: 0);
                     }
-                    _syncNavBarSurface();
                   },
                   items: [
                     BottomNavigationBarItem(
@@ -253,23 +252,6 @@ class _PrefsWidgetState extends State<PrefsWidget>
         controller.scrollController.notifyListeners();
       }
     }
-  }
-
-  // The nav bar's scroll-under surface only hears scrolling, so tell it where
-  // the newly shown tab already sits
-  void _syncNavBarSurface() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ScrollController? controller =
-          _titleControllers?[_navIndex].scrollController;
-      if (controller == null || !controller.hasClients) return;
-      final ScrollPosition position = controller.position;
-      final BuildContext? target = position.context.notificationContext;
-      if (target == null) return;
-      ScrollMetricsNotification(
-        metrics: position.copyWith(),
-        context: target,
-      ).dispatch(target);
-    });
   }
 
   // List of other settings with pinned header

@@ -1026,11 +1026,6 @@ class PlatformAdaptiveNavBar extends StatelessWidget
                 onTap: adaptiveOnPressed(context, route: actionRoute!)!,
               ),
           ],
-          // Ignore lists hidden in an IndexedStack, such as an unselected tab
-          notificationPredicate: (notification) =>
-              defaultScrollNotificationPredicate(notification) &&
-              (notification.context == null ||
-                  Visibility.of(notification.context!)),
           padding: navBarPadding.add(.only(top: navBarTopInset)),
           // No controller means the page opted out of a title entirely, rather
           // than wanting one pinned on screen the whole time. The color is set
