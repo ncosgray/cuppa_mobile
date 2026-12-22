@@ -153,6 +153,8 @@ Future<void> sendNotification(
           ? null
           : const RawResourceAndroidNotificationSound(notifySound),
       audioAttributesUsage: .alarm,
+      // Android 16+ plays alarm audio as notification audio unless the category is alarm
+      category: silent ? null : .alarm,
     ),
     iOS: DarwinNotificationDetails(
       presentAlert: true,
