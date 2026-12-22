@@ -44,6 +44,16 @@ Future<void> initializeNotifications() async {
       ),
     ),
   );
+
+  if (Platform.isAndroid) {
+    try {
+      hasNotifyChannelSettings =
+          await _notifyChannel.invokeMethod<bool>('hasChannelSettings') ??
+          false;
+    } catch (e) {
+      debugPrint('Notification channel settings error: $e');
+    }
+  }
 }
 
 // Notification pattern
@@ -89,6 +99,64 @@ Future<void> requestNotifyPermissions() async {
   }
 }
 
+// Determine Android notification channel, with silent overriding alarm
+@visibleForTesting
+String notifyChannelID({required bool silent, required bool alarm}) {
+  if (silent) {
+    return notifyChannelSilent;
+  }
+  return alarm ? notifyChannelAlarm : notifyChannel;
+}
+
+// Create the alarm channel before its first alert (Android only)
+Future<void> createAlarmChannel() async {
+  if (skipNotify || !Platform.isAndroid) {
+    return;
+  }
+
+  try {
+    await requestNotifyPermissions();
+    // Must match the channel configured in sendNotification
+    await notify
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          AndroidNotificationChannel(
+            notifyChannelAlarm,
+            AppString.notification_channel_alarm.translate(),
+            importance: .high,
+            showBadge: true,
+            enableLights: true,
+            enableVibration: true,
+            vibrationPattern: notifyVibratePattern,
+            playSound: true,
+            sound: const UriAndroidNotificationSound(notifyAlarmSoundUri),
+            audioAttributesUsage: .alarm,
+          ),
+        );
+  } catch (e) {
+    debugPrint('Alarm channel error: $e');
+  }
+}
+
+// Open OS settings to change the alarm channel sound (Android only)
+Future<void> openAlarmChannelSettings() async {
+  if (skipNotify || !Platform.isAndroid) {
+    return;
+  }
+
+  await createAlarmChannel();
+  try {
+    await _notifyChannel.invokeMethod<void>('openChannelSettings', {
+      'channelId': notifyChannelAlarm,
+    });
+  } catch (e) {
+    debugPrint('Alarm channel settings error: $e');
+    await openNotificationSettings();
+  }
+}
+
 // Send or update a brewing complete notification
 Future<void> sendNotification(
   int notifyID,
@@ -96,10 +164,18 @@ Future<void> sendNotification(
   int secs, {
   bool silent = false,
   bool preNotify = false,
+  bool alarm = false,
 }) async {
   if (skipNotify) {
     return;
   }
+
+  // Ringing needs Android 8+, but an imported setting can enable it anywhere
+  final String channelID = notifyChannelID(
+    silent: silent,
+    alarm: alarm && hasNotifyChannelSettings,
+  );
+  final bool ring = channelID == notifyChannelAlarm;
 
   // Configure notification
   String title;
@@ -117,17 +193,18 @@ Future<void> sendNotification(
 
   await requestNotifyPermissions();
 
-  // Cancel existing notification if channel needs to be changed (Android only)
-  if (Platform.isAndroid) {
+  if (Platform.isAndroid && ring) {
+    // Stop any previous alert that is still ringing
+    await notify.cancel(id: notifyID);
+  } else if (Platform.isAndroid) {
+    // Cancel existing notification if channel needs to be changed
     List<PendingNotificationRequest> pendingNotifications = await notify
         .pendingNotificationRequests();
     for (final notification in pendingNotifications) {
-      // Check for mismatch between channel and silent status
-      if (notification.payload != null && notification.id == notifyID) {
-        if ((notification.payload == notifyChannel && silent) ||
-            (notification.payload == notifyChannelSilent && !silent)) {
-          await notify.cancel(id: notifyID);
-        }
+      if (notification.payload != null &&
+          notification.id == notifyID &&
+          notification.payload != channelID) {
+        await notify.cancel(id: notifyID);
       }
     }
   }
@@ -135,10 +212,13 @@ Future<void> sendNotification(
   // Configure and schedule the alarm
   NotificationDetails notifyDetails = .new(
     android: AndroidNotificationDetails(
-      silent ? notifyChannelSilent : notifyChannel,
-      silent
-          ? AppString.notification_channel_silent.translate()
-          : AppString.notification_channel_name.translate(),
+      channelID,
+      switch (channelID) {
+        notifyChannelSilent =>
+          AppString.notification_channel_silent.translate(),
+        notifyChannelAlarm => AppString.notification_channel_alarm.translate(),
+        _ => AppString.notification_channel_name.translate(),
+      },
       importance: .high,
       priority: .high,
       visibility: .public,
@@ -151,10 +231,15 @@ Future<void> sendNotification(
       playSound: !silent,
       sound: silent
           ? null
+          : ring
+          ? const UriAndroidNotificationSound(notifyAlarmSoundUri)
           : const RawResourceAndroidNotificationSound(notifySound),
       audioAttributesUsage: .alarm,
       // Android 16+ plays alarm audio as notification audio unless the category is alarm
       category: silent ? null : .alarm,
+      // Ring until dismissed or timed out
+      additionalFlags: ring ? .fromList([notifyFlagInsistent]) : null,
+      timeoutAfter: ring ? notifyAlarmTimeoutMs : null,
     ),
     iOS: DarwinNotificationDetails(
       presentAlert: true,
@@ -172,7 +257,7 @@ Future<void> sendNotification(
     body: text,
     scheduledDate: notifyTime,
     notificationDetails: notifyDetails,
-    payload: silent ? notifyChannelSilent : notifyChannel,
+    payload: channelID,
     androidScheduleMode: .exactAllowWhileIdle,
   );
 }
@@ -259,7 +344,10 @@ enum NotifyIssue {
 
 // Check for the most severe notification issue, if any, ignoring sound issues
 // if timers default to silent
-Future<NotifyIssue?> checkNotifyIssue({bool silent = false}) async {
+Future<NotifyIssue?> checkNotifyIssue({
+  bool silent = false,
+  bool alarm = false,
+}) async {
   if (skipNotify) {
     return null;
   }
@@ -267,7 +355,7 @@ Future<NotifyIssue?> checkNotifyIssue({bool silent = false}) async {
   try {
     return Platform.isIOS
         ? await checkNotifyIssueIOS(silent: silent)
-        : await _checkNotifyIssueAndroid(silent: silent);
+        : await _checkNotifyIssueAndroid(silent: silent, alarm: alarm);
   } catch (e) {
     debugPrint('Notification check error: $e');
     return null;
@@ -298,7 +386,10 @@ Future<NotifyIssue?> checkNotifyIssueIOS({bool silent = false}) async {
   return null;
 }
 
-Future<NotifyIssue?> _checkNotifyIssueAndroid({bool silent = false}) async {
+Future<NotifyIssue?> _checkNotifyIssueAndroid({
+  bool silent = false,
+  bool alarm = false,
+}) async {
   final AndroidFlutterLocalNotificationsPlugin? android = notify
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
@@ -309,6 +400,7 @@ Future<NotifyIssue?> _checkNotifyIssueAndroid({bool silent = false}) async {
     enabled: await android?.areNotificationsEnabled(),
     channels: channels ?? [],
     silent: silent,
+    alarm: alarm,
   );
 }
 
@@ -317,6 +409,7 @@ NotifyIssue? notifyIssueAndroid({
   required bool? enabled,
   required List<AndroidNotificationChannel> channels,
   bool silent = false,
+  bool alarm = false,
 }) {
   // Channels are only created once a timer has run, after requesting permission
   if (channels.isEmpty) {
@@ -330,7 +423,7 @@ NotifyIssue? notifyIssueAndroid({
   }
 
   final AndroidNotificationChannel? channel = channels.firstWhereOrNull(
-    (channel) => channel.id == notifyChannel,
+    (channel) => channel.id == notifyChannelID(silent: silent, alarm: alarm),
   );
   if (channel != null &&
       (!channel.playSound ||

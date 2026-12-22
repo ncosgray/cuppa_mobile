@@ -15,6 +15,7 @@
 
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/dialogs.dart';
+import 'package:cuppa_mobile/common/globals.dart';
 import 'package:cuppa_mobile/common/local_notifications.dart';
 import 'package:cuppa_mobile/common/helpers.dart';
 import 'package:cuppa_mobile/common/icons.dart';
@@ -31,6 +32,8 @@ import 'package:cuppa_mobile/data/stats.dart';
 import 'package:cuppa_mobile/pages/about_page.dart';
 import 'package:cuppa_mobile/pages/stats_page.dart';
 import 'package:cuppa_mobile/widgets/tea_settings_list.dart';
+
+import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -190,11 +193,21 @@ class _PrefsWidgetState extends State<PrefsWidget>
                 _preNotifySetting,
                 // Setting: default to silent timer notifications
                 _defaultSilentSetting,
+                // Setting: ring like an alarm (Android 8+ only)
+                if (Platform.isAndroid && hasNotifyChannelSettings) ...[
+                  _alarmNotifySetting,
+                  _alarmSoundSetting,
+                ],
                 // Notification info and any issue warning
-                Selector<AppProvider, bool>(
-                  selector: (_, provider) => provider.silentDefault,
-                  builder: (context, silentDefault, child) =>
-                      _NotificationLink(silent: silentDefault),
+                Selector<AppProvider, ({bool silent, bool alarm})>(
+                  selector: (_, provider) => (
+                    silent: provider.silentDefault,
+                    alarm: provider.alarmNotify,
+                  ),
+                  builder: (context, settings, child) => _NotificationLink(
+                    silent: settings.silent,
+                    alarm: settings.alarm,
+                  ),
                 ),
                 listDivider,
                 // Setting: collect timer usage stats
@@ -323,19 +336,55 @@ class _PrefsWidgetState extends State<PrefsWidget>
       AppProvider provider = Provider.of<AppProvider>(context, listen: false);
       // ignore: cascade_invocations
       provider.preNotify = newValue;
-      // Update any active timer notifications
-      for (final tea in provider.activeTeas) {
-        if (tea.timerNotifyID != null && tea.brewTimeRemaining > 0) {
-          sendNotification(
-            tea.timerNotifyID!,
-            tea.name,
-            tea.brewTimeRemaining,
-            silent: tea.isSilent,
-            preNotify: newValue,
-          );
-        }
-      }
+      _updateActiveNotifications(provider);
     },
+  );
+
+  // Update any active timer notifications
+  void _updateActiveNotifications(AppProvider provider) {
+    for (final tea in provider.activeTeas) {
+      if (tea.timerNotifyID != null && tea.brewTimeRemaining > 0) {
+        sendNotification(
+          tea.timerNotifyID!,
+          tea.name,
+          tea.brewTimeRemaining,
+          silent: tea.isSilent,
+          preNotify: provider.preNotify,
+          alarm: provider.alarmNotify,
+        );
+      }
+    }
+  }
+
+  // Setting: ring like an alarm when brewing is complete
+  Widget get _alarmNotifySetting => settingSwitch(
+    title: AppString.prefs_alarm_notify.translate(),
+    subtitle: Provider.of<AppProvider>(context).alarmNotify
+        ? AppString.prefs_alarm_notify_info.translate()
+        : null,
+    value: Provider.of<AppProvider>(context).alarmNotify,
+    // Save alarmNotify setting to prefs
+    onChanged: (bool newValue) {
+      AppProvider provider = Provider.of<AppProvider>(context, listen: false);
+      // ignore: cascade_invocations
+      provider.alarmNotify = newValue;
+      if (newValue) {
+        createAlarmChannel();
+      }
+      _updateActiveNotifications(provider);
+    },
+  );
+
+  // Setting: choose alarm sound in system settings
+  Widget get _alarmSoundSetting => Selector<AppProvider, bool>(
+    selector: (_, provider) => provider.alarmNotify,
+    builder: (context, alarmNotify, child) => Visibility(
+      visible: alarmNotify,
+      child: settingChevron(
+        title: AppString.prefs_alarm_sound.translate(),
+        onTap: openAlarmChannelSettings,
+      ),
+    ),
   );
 
   // Setting: default to silent timer notifications
@@ -587,9 +636,10 @@ class _PrefsWidgetState extends State<PrefsWidget>
 // Notification settings info text and link, with a warning if timer alerts
 // may not be heard
 class _NotificationLink extends StatefulWidget {
-  const _NotificationLink({required this.silent});
+  const _NotificationLink({required this.silent, required this.alarm});
 
   final bool silent;
+  final bool alarm;
 
   @override
   State<_NotificationLink> createState() => _NotificationLinkState();
@@ -610,7 +660,7 @@ class _NotificationLinkState extends State<_NotificationLink> {
   @override
   void didUpdateWidget(_NotificationLink oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.silent != oldWidget.silent) {
+    if (widget.silent != oldWidget.silent || widget.alarm != oldWidget.alarm) {
       _checkIssue();
     }
   }
@@ -622,7 +672,10 @@ class _NotificationLinkState extends State<_NotificationLink> {
   }
 
   Future<void> _checkIssue() async {
-    final NotifyIssue? issue = await checkNotifyIssue(silent: widget.silent);
+    final NotifyIssue? issue = await checkNotifyIssue(
+      silent: widget.silent,
+      alarm: widget.alarm,
+    );
     if (!mounted) return;
     setState(() => _issue = issue);
   }

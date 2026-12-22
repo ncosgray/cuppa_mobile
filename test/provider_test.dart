@@ -461,6 +461,10 @@ void main() {
   });
 
   group('Settings', () {
+    test('alarm notifications are off by default', () {
+      expect(provider.alarmNotify, false);
+    });
+
     test('settings persist and reload into a new provider', () {
       provider
         ..hideIncrements = false
@@ -470,7 +474,8 @@ void main() {
         ..appTheme = AppTheme.black
         ..collectStats = true
         ..stackedView = true
-        ..preNotify = true;
+        ..preNotify = true
+        ..alarmNotify = true;
 
       AppProvider reloaded = AppProvider();
       expect(reloaded.hideIncrements, false);
@@ -481,6 +486,7 @@ void main() {
       expect(reloaded.collectStats, true);
       expect(reloaded.stackedView, true);
       expect(reloaded.preNotify, true);
+      expect(reloaded.alarmNotify, true);
     });
 
     test('toggleExtraInfo adds and removes without duplicates', () {
