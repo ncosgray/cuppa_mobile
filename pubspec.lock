@@ -480,10 +480,10 @@ packages:
     dependency: "direct main"
     description:
       name: liquid_glass_widgets
-      sha256: "619d2c964a5dc07b9fa70964f4108526ef249f46064f8f5f5360b3277c4e9f75"
+      sha256: "2adc787c993073389a3a96b64b8fdf2412593011a3639b298dd79b967c4ef968"
       url: "https://pub.dev"
     source: hosted
-    version: "1.31.0"
+    version: "1.32.0"
   listen:
     dependency: transitive
     description:
@@ -1139,4 +1139,4 @@ packages:
     version: "3.1.4"
 sdks:
   dart: ">=3.14.0 <4.0.0"
-  flutter: "3.50.3"
+  flutter: "3.50.4"
