@@ -297,15 +297,14 @@ class _PrefsWidgetState extends State<PrefsWidget>
                 // Setting: use brew ratios
                 _useBrewRatiosSetting,
                 listDivider,
+                // Setting: ring like an alarm (Android 8+ or iOS 26.1+)
+                if (hasNotifyChannelSettings || hasAlarmKit)
+                  _alarmNotifySetting,
+                if (hasNotifyChannelSettings) _alarmSoundSetting,
                 // Setting: pre-notify before brewing complete
                 _preNotifySetting,
                 // Setting: default to silent timer notifications
                 _defaultSilentSetting,
-                // Setting: ring like an alarm (Android 8+ only)
-                if (Platform.isAndroid && hasNotifyChannelSettings) ...[
-                  _alarmNotifySetting,
-                  _alarmSoundSetting,
-                ],
                 // Notification info and any issue warning
                 Selector<AppProvider, ({bool silent, bool alarm})>(
                   selector: (_, provider) => (
@@ -478,6 +477,7 @@ class _PrefsWidgetState extends State<PrefsWidget>
       provider.alarmNotify = newValue;
       if (newValue) {
         createAlarmChannel();
+        requestAlarmPermission();
       }
       _updateActiveNotifications(provider);
     },
@@ -792,6 +792,11 @@ class _NotificationLinkState extends State<_NotificationLink> {
   Widget build(BuildContext context) {
     final NotifyIssue? issue = _issue;
 
+    // Notification settings don't affect iOS alarms
+    if (hasAlarmKit && widget.alarm && !widget.silent && issue == null) {
+      return const SizedBox.shrink();
+    }
+
     return InkWell(
       child: ListTile(
         minLeadingWidth: 30,
@@ -812,7 +817,9 @@ class _NotificationLinkState extends State<_NotificationLink> {
           style: textStyleSubtitle,
         ),
         trailing: const SizedBox(height: double.infinity, child: launchIcon),
-        onTap: openNotificationSettings,
+        onTap: issue == .alarmsDisabled
+            ? alarmService.openSettings
+            : openNotificationSettings,
         contentPadding: listTilePadding,
         dense: true,
       ),

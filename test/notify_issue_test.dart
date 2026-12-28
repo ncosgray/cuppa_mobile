@@ -15,8 +15,10 @@
 // - No Android warning before permission has been requested
 // - Silent default suppressing the muted channel warning on Android
 // - Android channel choice and muted warning when ringing like an alarm
+// - iOS alarm permission replacing notification checks when alarms are in use
 
 import 'package:cuppa_mobile/common/constants.dart';
+import 'package:cuppa_mobile/common/globals.dart';
 import 'package:cuppa_mobile/common/local_notifications.dart';
 
 import 'package:flutter/services.dart';
@@ -26,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'test_setup.dart';
 
 const MethodChannel _notifyChannel = MethodChannel('cuppa_notifications');
+const MethodChannel _alarmChannel = MethodChannel('cuppa_alarm');
 
 void main() {
   setUp(() async {
@@ -34,7 +37,9 @@ void main() {
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_notifyChannel, null);
+      ..setMockMethodCallHandler(_notifyChannel, null)
+      ..setMockMethodCallHandler(_alarmChannel, null);
+    hasAlarmKit = false;
   });
 
   test('no iOS warning before permission has been requested', () async {
@@ -98,5 +103,33 @@ void main() {
       notifyIssueAndroid(enabled: true, channels: channels, alarm: true),
       NotifyIssue.muted,
     );
+  });
+
+  test('iOS alarm permission replaces notification checks', () async {
+    bool alarmsDenied = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      ..setMockMethodCallHandler(
+        _notifyChannel,
+        (MethodCall call) async => {
+          'status': 'authorized',
+          'soundEnabled': false,
+          'timeSensitiveEnabled': true,
+        },
+      )
+      ..setMockMethodCallHandler(
+        _alarmChannel,
+        (MethodCall call) async => alarmsDenied,
+      );
+
+    // The setting has no effect without AlarmKit
+    expect(await checkNotifyIssueIOS(alarm: true), NotifyIssue.muted);
+
+    hasAlarmKit = true;
+    expect(await checkNotifyIssueIOS(alarm: true), isNull);
+    expect(await checkNotifyIssueIOS(), NotifyIssue.muted);
+
+    alarmsDenied = true;
+    expect(await checkNotifyIssueIOS(alarm: true), NotifyIssue.alarmsDisabled);
+    expect(await checkNotifyIssueIOS(alarm: true, silent: true), isNull);
   });
 }

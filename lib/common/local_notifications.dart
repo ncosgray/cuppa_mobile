@@ -54,6 +54,8 @@ Future<void> initializeNotifications() async {
       debugPrint('Notification channel settings error: $e');
     }
   }
+
+  hasAlarmKit = await alarmService.checkAvailable();
 }
 
 // Notification pattern
@@ -97,6 +99,17 @@ Future<void> requestNotifyPermissions() async {
   } finally {
     _permissionsCompleter = null;
   }
+}
+
+// Alert changes run one at a time on iOS so a stale one can't land last
+Future<void> _alertQueue = Future.value();
+Future<T> _enqueueAlert<T>(Future<T> Function() change) {
+  if (!Platform.isIOS) {
+    return change();
+  }
+  final Future<T> result = _alertQueue.then((_) => change());
+  _alertQueue = result.then((_) {}, onError: (_) {});
+  return result;
 }
 
 // Determine Android notification channel, with silent overriding alarm
@@ -157,7 +170,16 @@ Future<void> openAlarmChannelSettings() async {
   }
 }
 
-// Send or update a brewing complete notification
+// Request permission to use system alarms (iOS only)
+Future<void> requestAlarmPermission() async {
+  if (skipNotify || !hasAlarmKit) {
+    return;
+  }
+
+  await _enqueueAlert(alarmService.requestPermission);
+}
+
+// Send or update a brewing complete notification, or system alarm on iOS
 Future<void> sendNotification(
   int notifyID,
   String teaName,
@@ -175,7 +197,6 @@ Future<void> sendNotification(
     silent: silent,
     alarm: alarm && hasNotifyChannelSettings,
   );
-  final bool ring = channelID == notifyChannelAlarm;
 
   // Configure notification
   String title;
@@ -190,6 +211,32 @@ Future<void> sendNotification(
   }
   final tz.TZDateTime notifyTime = tz.TZDateTime.now(tz.local)
       .add(Duration(seconds: secs));
+
+  await _enqueueAlert(() async {
+    if (hasAlarmKit) {
+      if (alarm &&
+          !silent &&
+          await alarmService.schedule(notifyID, text, notifyTime)) {
+        await notify.cancel(id: notifyID);
+        return;
+      }
+      // Fall back to a notification
+      await alarmService.cancel(notifyID);
+    }
+    await _scheduleNotification(notifyID, title, text, notifyTime, channelID);
+  });
+}
+
+// Schedule a brewing complete notification
+Future<void> _scheduleNotification(
+  int notifyID,
+  String title,
+  String text,
+  tz.TZDateTime notifyTime,
+  String channelID,
+) async {
+  final bool silent = channelID == notifyChannelSilent;
+  final bool ring = channelID == notifyChannelAlarm;
 
   await requestNotifyPermissions();
 
@@ -262,6 +309,21 @@ Future<void> sendNotification(
   );
 }
 
+// Cancel a timer's notification or alarm
+Future<void> cancelNotification(int notifyID) => _enqueueAlert(() async {
+  await notify.cancel(id: notifyID);
+  if (hasAlarmKit) {
+    await alarmService.cancel(notifyID);
+  }
+});
+
+// Cancel alarms left over from timers that are no longer active (iOS only)
+Future<void> cancelInactiveAlarms(List<int> activeIDs) async {
+  if (hasAlarmKit) {
+    await _enqueueAlert(() => alarmService.cancelInactive(activeIDs));
+  }
+}
+
 // Show or update an ongoing countdown notification (Android only)
 Future<void> sendOngoingNotification(
   int notifyID,
@@ -332,13 +394,15 @@ const _notifyChannel = MethodChannel('cuppa_notifications');
 enum NotifyIssue {
   disabled,
   muted,
-  timeSensitive;
+  timeSensitive,
+  alarmsDisabled;
 
   // Localized description of the issue
   String get message => switch (this) {
     .disabled => AppString.notify_issue_disabled.translate(),
     .muted => AppString.notify_issue_muted.translate(),
     .timeSensitive => AppString.notify_issue_time_sensitive.translate(),
+    .alarmsDisabled => AppString.notify_issue_alarms_disabled.translate(),
   };
 }
 
@@ -354,7 +418,7 @@ Future<NotifyIssue?> checkNotifyIssue({
 
   try {
     return Platform.isIOS
-        ? await checkNotifyIssueIOS(silent: silent)
+        ? await checkNotifyIssueIOS(silent: silent, alarm: alarm)
         : await _checkNotifyIssueAndroid(silent: silent, alarm: alarm);
   } catch (e) {
     debugPrint('Notification check error: $e');
@@ -363,7 +427,15 @@ Future<NotifyIssue?> checkNotifyIssue({
 }
 
 @visibleForTesting
-Future<NotifyIssue?> checkNotifyIssueIOS({bool silent = false}) async {
+Future<NotifyIssue?> checkNotifyIssueIOS({
+  bool silent = false,
+  bool alarm = false,
+}) async {
+  // Alarms aren't affected by notification settings
+  if (hasAlarmKit && alarm && !silent) {
+    return await _enqueueAlert(alarmService.isDenied) ? .alarmsDisabled : null;
+  }
+
   final Map<String, dynamic>? settings = await _notifyChannel
       .invokeMapMethod<String, dynamic>('getNotificationSettings');
   if (settings == null) {

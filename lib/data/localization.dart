@@ -112,6 +112,7 @@ enum AppString {
   new_tea_default_subtext('new_tea_default_subtext'),
   no_button('no_button'),
   notify_issue_alarm_volume('notify_issue_alarm_volume'),
+  notify_issue_alarms_disabled('notify_issue_alarms_disabled'),
   notify_issue_disabled('notify_issue_disabled'),
   notify_issue_fix('notify_issue_fix'),
   notify_issue_muted('notify_issue_muted'),

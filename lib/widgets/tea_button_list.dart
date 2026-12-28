@@ -379,6 +379,11 @@ class _TeaButtonListState extends State<TeaButtonList> {
           ..notifyTimerTick();
       }
     }
+
+    // Clear alarms left over from timers that ended or were lost
+    cancelInactiveAlarms(
+      provider.activeTeas.map((tea) => tea.timerNotifyID).nonNulls.toList(),
+    );
   }
 
   // Ask to cancel and free a timer slot if needed

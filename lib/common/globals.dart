@@ -12,6 +12,7 @@
 
 // Cuppa globals
 
+import 'package:cuppa_mobile/common/alarm_service.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/live_activity_service.dart';
 
@@ -25,6 +26,9 @@ bool skipTutorial = false;
 
 // Whether the OS has per-channel notification settings (Android 8+)
 bool hasNotifyChannelSettings = false;
+
+// Whether the OS supports alarms from apps (iOS 26.1+)
+bool hasAlarmKit = false;
 
 // Global navigator
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -42,6 +46,9 @@ PackageInfo packageInfo = PackageInfo(
 
 // Live Activity service
 final liveActivityService = LiveActivityService();
+
+// System alarm service
+final alarmService = AlarmService();
 
 // App store review prompt
 Function checkReviewPrompt = () {};

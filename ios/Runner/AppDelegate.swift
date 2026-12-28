@@ -22,6 +22,9 @@ import intelligence
     CuppaLiveActivityPlugin.register(
       with: engineBridge.pluginRegistry.registrar(forPlugin: "CuppaLiveActivityPlugin")!,
     )
+    CuppaAlarmPlugin.register(
+      with: engineBridge.pluginRegistry.registrar(forPlugin: "CuppaAlarmPlugin")!,
+    )
 
     // Notification settings that can keep timer alerts from being heard
     let notifyChannel = FlutterMethodChannel(
