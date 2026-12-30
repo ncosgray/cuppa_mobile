@@ -70,7 +70,8 @@ class _TeaButtonListState extends State<TeaButtonList> {
       bool isFirstRun = provider.initializeDefaults();
 
       // Start a tutorial for new users
-      if (isFirstRun && Prefs.showTutorial) {
+      bool isNewUser = isFirstRun && Prefs.showTutorial;
+      if (isNewUser) {
         startTutorial();
         Prefs.setSkipTutorial();
       }
@@ -78,6 +79,13 @@ class _TeaButtonListState extends State<TeaButtonList> {
       // Manage timers
       _checkNextTimer();
       ShortcutHandler.listen(_handleShortcut);
+
+      // New users don't need to hear what's new
+      if (isNewUser) {
+        Prefs.setSkipAlarmTip();
+      } else {
+        showAlarmTip(provider);
+      }
     });
   }
 

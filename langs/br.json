@@ -140,6 +140,7 @@
   "theme_system": "Evel ar reizhad",
   "timer_remaining": "{{tea_name}}: {{time_remaining}} a chom",
   "timer_silent": "Didrouz",
+  "tip_alarm_notify": "Nevez: an amzerioù te a c'hall seniñ evel un dihuner betek ma vint paouezet ganeoc'h. Gweredekait an dra-se en Arventennoù.",
   "tutorial_info": "Penaos implijout {{app_name}}",
   "tutorial_text1": "Degemer mat e {{app_name}}, un arload eeun evit an te.",
   "tutorial_text2": "Ouzhpennit betek {{teas_max}} teoù ha personelait anezho diouzh ho c'hoant.",

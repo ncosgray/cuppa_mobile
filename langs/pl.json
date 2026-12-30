@@ -140,6 +140,7 @@
   "theme_system": "Użyj systemowego",
   "timer_remaining": "{{tea_name}}: pozostało {{time_remaining}}",
   "timer_silent": "Wyciszony",
+  "tip_alarm_notify": "Nowość: minutniki do herbaty mogą dzwonić jak alarm, dopóki ich nie zatrzymasz. Włącz to w Ustawieniach.",
   "tutorial_info": "Jak używać {{app_name}}",
   "tutorial_text1": "Witaj w {{app_name}}, prostym minutniku do herbat.",
   "tutorial_text2": "Dodaj do {{teas_max}} herbat i dostosuj je do swoich upodobań.",

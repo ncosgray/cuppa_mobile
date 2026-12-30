@@ -384,6 +384,15 @@ abstract class Prefs {
     sharedPrefs.setBool(prefSkipTutorial, true);
   }
 
+  // Get and set status of the tip about ringing like an alarm
+  static bool get showAlarmTip {
+    return !(sharedPrefs.getBool(prefSkipAlarmTip) ?? false);
+  }
+
+  static void setSkipAlarmTip() {
+    sharedPrefs.setBool(prefSkipAlarmTip, true);
+  }
+
   // Get and increment review prompt counter
   static int get reviewPromptCounter {
     return (sharedPrefs.getInt(prefReviewPromptCounter) ?? 0);

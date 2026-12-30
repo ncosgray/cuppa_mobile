@@ -140,6 +140,7 @@
   "theme_system": "نظام کی پیروی کریں",
   "timer_remaining": "{{tea_name}}: {{time_remaining}} باقی",
   "timer_silent": "خاموش",
+  "tip_alarm_notify": "نیا: چائے کے ٹائمرز الارم کی طرح بج سکتے ہیں جب تک آپ انہیں بند نہ کریں۔ اسے سیٹنگز میں آن کریں۔",
   "tutorial_info": "{{app_name}} کا استعمال کیسے کریں",
   "tutorial_text1": "ایک سادہ چائے ٹائمر اپلی کیشن {{app_name}} میں خوش آمدید.",
   "tutorial_text2": "چائے {{teas_max}} میں شامل کریں اور انہیں اپنی پسند کے مطابق بنائیں.",

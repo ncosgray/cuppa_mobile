@@ -140,6 +140,7 @@
     "theme_system": "System folgen",
     "timer_remaining": "{{tea_name}}: noch {{time_remaining}}",
     "timer_silent": "Stumm",
+    "tip_alarm_notify": "Neu: Tee-Timer können wie ein Wecker klingeln, bis Sie sie stoppen. Aktivieren Sie dies in den Einstellungen.",
     "tutorial_info": "Wie verwendet man {{app_name}}?",
     "tutorial_text1": "Willkommen zu {{app_name}}, einer simplen Tee-Timer App.",
     "tutorial_text2": "Fügen Sie bis zu {{teas_max}} Teesorten hinzu und passen Sie diese nach Ihren Wünschen an.",

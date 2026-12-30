@@ -140,6 +140,7 @@
   "theme_system": "Jarraitu sistema",
   "timer_remaining": "{{tea_name}}: {{time_remaining}} falta dira",
   "timer_silent": "Isilik",
+  "tip_alarm_notify": "Berria: Te-tenporizadoreek alarma baten moduan jo dezakete gelditu arte. Aktibatu hau Ezarpenak atalean.",
   "tutorial_info": "Nola erabili {{app_name}}",
   "tutorial_text1": "Ongi etorri {{app_name}}ra, tea tenporizadore aplikazio sinple bat.",
   "tutorial_text2": "Gehitu {{teas_max}} te eta pertsonalizatu zure gustura.",

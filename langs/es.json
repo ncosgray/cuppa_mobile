@@ -140,6 +140,7 @@
   "theme_system": "Seguir el sistema",
   "timer_remaining": "{{tea_name}}: quedan {{time_remaining}}",
   "timer_silent": "Silencio",
+  "tip_alarm_notify": "Novedad: los temporizadores de té pueden sonar como una alarma hasta que los detenga. Actívelo en Ajustes.",
   "tutorial_info": "Cómo se usa {{app_name}}",
   "tutorial_text1": "Le damos la bienvenida a {{app_name}}, un sencillo temporizador para té.",
   "tutorial_text2": "Añada hasta {{teas_max}} tés y personalícelos a su gusto.",

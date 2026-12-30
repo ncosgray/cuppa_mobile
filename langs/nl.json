@@ -140,6 +140,7 @@
   "theme_system": "Systeemthema",
   "timer_remaining": "{{tea_name}}: nog {{time_remaining}}",
   "timer_silent": "Stil",
+  "tip_alarm_notify": "Nieuw: theetimers kunnen afgaan als een wekker totdat je ze stopt. Schakel dit in bij Instellingen.",
   "tutorial_info": "Hoe gebruik ik {{app_name}}?",
   "tutorial_text1": "Welkom in {{app_name}}, een eenvoudige theekookwekkerapp.",
   "tutorial_text2": "Voeg tot wel {{teas_max}} theeën toe en zet alle instellingen naar eigen hand.",

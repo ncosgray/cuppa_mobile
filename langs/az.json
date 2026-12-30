@@ -140,6 +140,7 @@
   "theme_system": "Sistemi izlə",
   "timer_remaining": "{{tea_name}}: {{time_remaining}} qaldı",
   "timer_silent": "Səssiz",
+  "tip_alarm_notify": "Yeni: Çay taymerləri siz dayandırana qədər zəngli saat kimi çala bilər. Bunu Tənzimləmələrdə aktiv edin.",
   "tutorial_info": "{{app_name}} nı necə istifadə etmək lazımdır?",
   "tutorial_text1": "{{app_name}} adlı sadə çay taymeri tətbiqinə xoş gəlmisiniz.",
   "tutorial_text2": "{{teas_max}} - ə kimi çay əlavə edin və onları zövqünüzə görə fərdiləşdirin.",

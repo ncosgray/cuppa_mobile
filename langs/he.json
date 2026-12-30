@@ -140,6 +140,7 @@
   "theme_system": "כמו המערכת",
   "timer_remaining": "{{tea_name}}: נותרו {{time_remaining}}",
   "timer_silent": "שקט",
+  "tip_alarm_notify": "חדש: קוצבי הזמן לתה יכולים לצלצל כמו שעון מעורר עד שעוצרים אותם. אפשר להפעיל זאת בהגדרות.",
   "tutorial_info": "איך להשתמש ב־{{app_name}}",
   "tutorial_text1": "ברוך בואך ל־{{app_name}}, יישומון פשוט לתזמון תה.",
   "tutorial_text2": "ניתן להוסיף עד {{teas_max}} סוגי תה ולהתאים אותם לטעמך.",

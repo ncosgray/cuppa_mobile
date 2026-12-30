@@ -140,6 +140,7 @@
     "theme_system": "Enaka sistemski",
     "timer_remaining": "{{tea_name}}: še {{time_remaining}}",
     "timer_silent": "Tiho",
+    "tip_alarm_notify": "Novo: časovniki za čaj lahko zvonijo kot alarm, dokler jih ne ustaviš. Vklopi to v Nastavitvah.",
     "tutorial_info": "Kako uporabljati zdravilo {{app_name}}",
     "tutorial_text1": "Dobrodošli v {{app_name}}, preprosti aplikaciji za časovnik čaja.",
     "tutorial_text2": "Dodajte do {{teas_max}} čaja in jih prilagodite po vašem okusu.",

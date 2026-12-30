@@ -140,6 +140,7 @@
   "theme_system": "Seguir o sistema",
   "timer_remaining": "{{tea_name}}: faltam {{time_remaining}}",
   "timer_silent": "Silencioso",
+  "tip_alarm_notify": "Novidade: os temporizadores de chá podem tocar como um alarme até que você os pare. Ative isso em Configurações.",
   "tutorial_info": "Como usar o {{app_name}}",
   "tutorial_text1": "Bem-vindo ao {{app_name}}, um aplicativo simples de temporizador de chá.",
   "tutorial_text2": "Adicione até {{teas_max}} chás e personalize-os ao seu gosto.",

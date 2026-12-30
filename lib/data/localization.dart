@@ -223,6 +223,7 @@ enum AppString {
   theme_system_black('theme_system_black'),
   timer_remaining('timer_remaining'),
   timer_silent('timer_silent'),
+  tip_alarm_notify('tip_alarm_notify'),
   tutorial('tutorial'),
   tutorial_info('tutorial_info'),
   tutorial_text1('tutorial_text1'),

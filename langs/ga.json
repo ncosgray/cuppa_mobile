@@ -140,6 +140,7 @@
   "theme_system": "Lean an córas",
   "timer_remaining": "{{tea_name}}: {{time_remaining}} fágtha",
   "timer_silent": "Ciúin",
+  "tip_alarm_notify": "Nua: Is féidir le hamadóirí tae bualadh cosúil le haláram go dtí go stopann tú iad. Cuir é seo ar siúl sna Socruithe.",
   "tutorial_info": "Conas {{app_name}} a úsáid",
   "tutorial_text1": "Fáilte go {{app_name}}, aip simplí lasc ama tae.",
   "tutorial_text2": "Cuir suas le {{teas_max}} tae agus iad a shaincheapadh ar do thaitneamh.",

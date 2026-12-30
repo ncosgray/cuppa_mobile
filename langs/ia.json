@@ -140,6 +140,7 @@
   "theme_system": "Sequer le systema",
   "timer_remaining": "{{tea_name}}: {{time_remaining}} restante",
   "timer_silent": "Silente",
+  "tip_alarm_notify": "Nove: Le temporisatores de the pote sonar como un alarma usque tu los stoppa. Activa isto in Parametros.",
   "tutorial_info": "Comenciar le uso de {{app_name}}",
   "tutorial_text1": "Benvenite in {{app_name}}, un application simple de temporisator de the.",
   "tutorial_text2": "Adde usque a {{teas_max}} thes e personalisalos a tu gusto.",

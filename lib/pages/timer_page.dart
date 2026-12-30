@@ -172,14 +172,19 @@ class TimerWidget extends StatelessWidget {
                 context: context,
                 key: tutorialKey2,
                 showBorder: true,
-                child: adaptiveNavBarActionButton(
-                  context,
-                  icon: platformSettingsIcon,
-                  semanticLabel: AppString.prefs_title.translate(),
-                  onPressed: adaptiveOnPressed(
+                child: tutorialTooltip(
+                  context: context,
+                  key: alarmTipKey,
+                  showBorder: true,
+                  child: adaptiveNavBarActionButton(
                     context,
-                    route: const PrefsWidget(),
-                    transitionUp: true,
+                    icon: platformSettingsIcon,
+                    semanticLabel: AppString.prefs_title.translate(),
+                    onPressed: adaptiveOnPressed(
+                      context,
+                      route: const PrefsWidget(),
+                      transitionUp: true,
+                    ),
                   ),
                 ),
               ),

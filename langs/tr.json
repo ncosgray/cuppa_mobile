@@ -140,6 +140,7 @@
   "theme_system": "Sistemi takip et",
   "timer_remaining": "{{tea_name}}: {{time_remaining}} kaldı",
   "timer_silent": "Sessiz",
+  "tip_alarm_notify": "Yeni: Çay zamanlayıcıları siz durdurana kadar alarm gibi çalabilir. Bunu Ayarlar'dan açın.",
   "tutorial_info": "{{app_name}} nasıl kullanılır",
   "tutorial_text1": "Basit bir çay zamanlayıcı uygulaması olan {{app_name}}'ya hoş geldiniz.",
   "tutorial_text2": "{{teas_max}} kadar çay ekleyin ve beğeninize göre özelleştirin.",

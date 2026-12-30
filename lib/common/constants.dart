@@ -160,6 +160,7 @@ const prefButtonSize = 'Cuppa_button_size';
 const prefAppTheme = 'Cuppa_app_theme';
 const prefAppLanguage = 'Cuppa_app_language';
 const prefSkipTutorial = 'Cuppa_skip_tutorial';
+const prefSkipAlarmTip = 'Cuppa_skip_alarm_tip';
 const prefReviewPromptCounter = 'Cuppa_review_prompt_counter';
 const prefMigratedPrefs = 'Cuppa_migrated_prefs';
 
@@ -219,6 +220,7 @@ const followSystemLanguage = '';
 const shortAnimationDuration = Duration(milliseconds: 100);
 const longAnimationDuration = Duration(milliseconds: 200);
 const transitionAnimationDuration = Duration(milliseconds: 400);
+const alarmTipDelay = Duration(seconds: 1);
 
 // Quick Timer
 const quickTimerTeaID = -1;
