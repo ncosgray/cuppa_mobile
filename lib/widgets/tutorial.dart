@@ -17,6 +17,9 @@ import 'package:cuppa_mobile/common/globals.dart';
 import 'package:cuppa_mobile/common/icons.dart';
 import 'package:cuppa_mobile/common/text_styles.dart';
 import 'package:cuppa_mobile/data/localization.dart';
+import 'package:cuppa_mobile/data/prefs.dart';
+import 'package:cuppa_mobile/data/provider.dart';
+import 'package:cuppa_mobile/data/tea_timer.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -37,6 +40,12 @@ Map<GlobalKey, List<AppString>> tutorialSteps = {
   tutorialKey5: [.tutorial_text5],
 };
 
+// New feature tips, shown on their own
+final GlobalKey alarmTipKey = GlobalKey();
+Map<GlobalKey, List<AppString>> featureTips = {
+  alarmTipKey: [.tip_alarm_notify],
+};
+
 // Start the tutorial
 void startTutorial() {
   if (!skipTutorial) {
@@ -47,6 +56,31 @@ void startTutorial() {
   }
 }
 
+// Tell existing users about ringing like an alarm, once and only while idle
+Future<void> showAlarmTip(AppProvider provider) async {
+  if (skipTutorial ||
+      !(hasAlarmKit || hasNotifyChannelSettings) ||
+      !Prefs.showAlarmTip) {
+    return;
+  }
+  if (provider.alarmNotify) {
+    Prefs.setSkipAlarmTip();
+    return;
+  }
+
+  // Allow time for a shortcut to start a timer or the user to navigate away
+  await Future<void>.delayed(alarmTipDelay);
+  final ShowcaseView showcase = ShowcaseView.get();
+  if (activeTimerCount > 0 ||
+      (navigatorKey.currentState?.canPop() ?? false) ||
+      showcase.isShowcaseRunning ||
+      !showcase.isTargetRendered(alarmTipKey)) {
+    return;
+  }
+  showcase.startShowCase([alarmTipKey]);
+  Prefs.setSkipAlarmTip();
+}
+
 // Define a tutorial tooltip
 Widget tutorialTooltip({
   required BuildContext context,
@@ -55,18 +89,17 @@ Widget tutorialTooltip({
   bool showBorder = false,
   required Widget child,
 }) {
-  if (tutorialSteps.containsKey(key)) {
+  final List<AppString>? text = tutorialSteps[key] ?? featureTips[key];
+  if (text != null) {
     Color backgroundColor = Theme.of(context).colorScheme.primaryContainer;
     Color foregroundColor = Theme.of(context).colorScheme.onPrimaryContainer;
     Color highlightColor = Theme.of(context).colorScheme.error;
     return Showcase(
       key: key,
-      title: tutorialSteps[key]!.length == 2
-          ? tutorialSteps[key]![1].translate()
-          : null,
+      title: text.length == 2 ? text[1].translate() : null,
       titleTextStyle: textStyleTutorialTitle.copyWith(color: foregroundColor),
       titleAlignment: .centerLeft,
-      description: tutorialSteps[key]![0].translate(),
+      description: text[0].translate(),
       descTextStyle: textStyleTutorial.copyWith(color: foregroundColor),
       descriptionAlignment: .centerLeft,
       tooltipPadding: const .all(12),
@@ -91,7 +124,7 @@ Widget tutorialTooltip({
           type: .next,
           name: '',
           tailIcon: ActionButtonIcon(
-            icon: key == tutorialSteps.keys.toList().last
+            icon: featureTips.containsKey(key) || key == tutorialSteps.keys.last
                 ? doneIcon(color: foregroundColor)
                 : forwardIcon(color: foregroundColor),
           ),

@@ -25,9 +25,11 @@ import 'package:cuppa_mobile/common/padding.dart';
 import 'package:cuppa_mobile/common/text_styles.dart';
 
 import 'dart:io' show Platform;
-import 'dart:ui' show FlutterView, ImageFilter;
+import 'dart:ui' show FlutterView;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -44,6 +46,9 @@ Icon get platformAboutIcon => Platform.isIOS
 Icon get platformStatsIcon => Platform.isIOS
     ? const Icon(CupertinoIcons.chart_pie)
     : const Icon(Icons.pie_chart_outline);
+
+Icon get platformAddIcon =>
+    Platform.isIOS ? const Icon(CupertinoIcons.add) : const Icon(Icons.add);
 
 Icon get platformSortIcon => Platform.isIOS
     ? const Icon(CupertinoIcons.sort_down)
@@ -86,19 +91,6 @@ Color? getAdaptiveActiveColor(BuildContext context) {
       : null;
 }
 
-// Both depths are doubled because GlassScrollEdgeStyle.hard applies its curve
-// over half the height it is given
-const double _scrollEdgeFadeHeight = 88 * 2;
-
-// Top fade clears the whole bar, so content dissolves before it reaches the
-// nav title rather than passing legibly behind it
-double _topScrollEdgeFadeHeight(BuildContext context) =>
-    (MediaQuery.paddingOf(context).top +
-        navBarTopInset +
-        _navBarButtonSize +
-        smallSpacing * 2) *
-    2;
-
 // Nav bar glass button dimensions, from the shell's metrics so the timer
 // page's floating buttons line up with hoisted chrome
 const double _navBarButtonSize = GlassNavPinnedMetrics.slot;
@@ -139,6 +131,51 @@ GlassVerticalBarData? verticalBarStrip(BuildContext context) =>
 bool inVerticalBarStrip(BuildContext context) =>
     verticalBarStrip(context) != null;
 
+// Whether the nav bar sits beside a top corner status bar, as on iPhone Duo
+bool inStatusBarRow(BuildContext context) {
+  final double top = MediaQuery.viewPaddingOf(context).top;
+  if (!Platform.isIOS || top <= 0 || inVerticalBarStrip(context)) return false;
+  final double width = MediaQuery.sizeOf(context).width;
+  return MediaQuery.displayFeaturesOf(context).any((feature) {
+    final Rect bounds = feature.bounds;
+    return feature.type == .cutout &&
+        bounds.top <= 0 &&
+        (bounds.bottom - top).abs() <= 1 &&
+        (bounds.left <= 1) != (bounds.right >= width - 1);
+  });
+}
+
+// Takes no room below the status bar when the nav bar sits beside it
+class _AdaptiveNavBarSlot extends StatelessWidget
+    implements ObstructingPreferredSizeWidget {
+  const _AdaptiveNavBarSlot({required this.bar, required this.besideStatusBar});
+
+  final ObstructingPreferredSizeWidget bar;
+  final bool besideStatusBar;
+
+  @override
+  Size get preferredSize => besideStatusBar ? .zero : bar.preferredSize;
+
+  @override
+  bool shouldFullyObstruct(BuildContext context) =>
+      bar.shouldFullyObstruct(context);
+
+  @override
+  Widget build(BuildContext context) => bar;
+}
+
+ObstructingPreferredSizeWidget? _navBarSlot(
+  ObstructingPreferredSizeWidget? appBar, {
+  required bool besideStatusBar,
+}) => appBar == null
+    ? null
+    : _AdaptiveNavBarSlot(bar: appBar, besideStatusBar: besideStatusBar);
+
+// Beside the status bar the nav bar has no blur, so fade as GlassScaffold does;
+// doubled because GlassScrollEdgeStyle.hard curves over half the height given
+double _statusBarRowFadeHeight(BuildContext context) =>
+    (MediaQuery.viewPaddingOf(context).top + 20) * 2;
+
 // Platform adaptive page scaffold
 Widget adaptiveScaffold({
   required Widget body,
@@ -148,8 +185,6 @@ Widget adaptiveScaffold({
   bool resizeToAvoidBottomInset = true,
 }) {
   if (Platform.isIOS) {
-    final bool showTopFade = appBar != null;
-
     if (bottomNavigationBar != null) {
       // With bottom nav bar: Material Scaffold so GlassBottomBar integrates
       // correctly. AnnotatedRegion provides status bar style since Material
@@ -161,6 +196,7 @@ Widget adaptiveScaffold({
           final Color bgColor =
               backgroundColor ?? theme.scaffoldBackgroundColor;
           final bool tabBarInStrip = inVerticalBarStrip(context);
+          final bool besideStatusBar = inStatusBarRow(context);
           // Built the same either side of a posture change so the page body
           // is never remounted. The strip tab bar sits outside the Scaffold
           // so the keyboard covers it rather than pushing it up.
@@ -172,7 +208,7 @@ Widget adaptiveScaffold({
               fit: .expand,
               children: [
                 Scaffold(
-                  appBar: appBar,
+                  appBar: _navBarSlot(appBar, besideStatusBar: besideStatusBar),
                   backgroundColor: backgroundColor,
                   resizeToAvoidBottomInset: resizeToAvoidBottomInset,
                   extendBodyBehindAppBar: true,
@@ -180,10 +216,9 @@ Widget adaptiveScaffold({
                   body: Material(
                     type: .transparency,
                     child: GlassScrollEdgeEffect(
-                      fadeTop: showTopFade,
-                      fadeBottom: !tabBarInStrip,
-                      topFadeHeight: _topScrollEdgeFadeHeight(context),
-                      bottomFadeHeight: _scrollEdgeFadeHeight,
+                      fadeTop: appBar != null && besideStatusBar,
+                      fadeBottom: false,
+                      topFadeHeight: _statusBarRowFadeHeight(context),
                       style: .hard,
                       fadeColor: bgColor,
                       child: body,
@@ -220,20 +255,24 @@ Widget adaptiveScaffold({
           final bool isDark = theme.brightness == Brightness.dark;
           final Color bgColor =
               backgroundColor ?? theme.scaffoldBackgroundColor;
+          final bool besideStatusBar = inStatusBarRow(context);
           return AnnotatedRegion<SystemUiOverlayStyle>(
             value: isDark
                 ? SystemUiOverlayStyle.light
                 : SystemUiOverlayStyle.dark,
             child: CupertinoPageScaffold(
-              navigationBar: appBar,
+              navigationBar: _navBarSlot(
+                appBar,
+                besideStatusBar: besideStatusBar,
+              ),
               backgroundColor: bgColor,
               resizeToAvoidBottomInset: resizeToAvoidBottomInset,
               child: Material(
                 type: .transparency,
                 child: GlassScrollEdgeEffect(
-                  fadeTop: showTopFade,
+                  fadeTop: appBar != null && besideStatusBar,
                   fadeBottom: false,
-                  topFadeHeight: _topScrollEdgeFadeHeight(context),
+                  topFadeHeight: _statusBarRowFadeHeight(context),
                   style: .hard,
                   fadeColor: bgColor,
                   child: body,
@@ -280,6 +319,9 @@ Widget adaptiveNavBarActionButton(
       ),
       stretch: _navBarButtonStretch,
       useOwnLayer: true,
+      // Shell chrome renders premium; unset, a lone button falls to standard
+      quality: .premium,
+      settings: _liquidGlassSettingsOf(context),
       child: IconTheme(
         data: IconThemeData(color: primaryColor, size: _navBarIconSize),
         child: icon,
@@ -328,10 +370,7 @@ class _SelectListActionCapsule extends StatelessWidget {
   }
 }
 
-// Alert dialog appropriate to platform
-// iOS 26 draws alerts as a translucent window over a blurred backdrop with
-// rounded, tinted action buttons, which neither CupertinoAlertDialog nor a
-// Liquid Glass surface can produce, so the iOS look is built from a Dialog
+// Alert dialog appropriate to platform; on iOS, the native alert platter
 class PlatformAdaptiveDialog extends StatelessWidget {
   const PlatformAdaptiveDialog({
     super.key,
@@ -343,12 +382,13 @@ class PlatformAdaptiveDialog extends StatelessWidget {
     this.insetPadding,
   });
 
-  final Widget? title;
+  final String? title;
   // Alert body text, styled like an iOS alert message
   final Widget? message;
   // Arbitrary widgets, which keep their own styling
   final Widget? content;
   final List<AdaptiveDialogAction> actions;
+  // Android only: the iOS platter scrolls and avoids the keyboard by itself
   final bool scrollable;
   final EdgeInsets? insetPadding;
 
@@ -356,7 +396,7 @@ class PlatformAdaptiveDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!Platform.isIOS) {
       return AlertDialog(
-        title: title,
+        title: title != null ? Text(title!) : null,
         content: message ?? content,
         actions: actions,
         scrollable: scrollable,
@@ -364,108 +404,22 @@ class PlatformAdaptiveDialog extends StatelessWidget {
       );
     }
 
-    // A message is leading aligned in the secondary label color; content is
-    // left alone so that styles set by its widgets survive
-    Widget? dialogContent = content;
-    if (message != null) {
-      dialogContent = DefaultTextStyle.merge(
-        style: textStyleDialogContent.copyWith(
-          color: CupertinoColors.secondaryLabel.resolveFrom(context),
-        ),
-        textAlign: .start,
-        child: message!,
-      );
-    }
-    if (dialogContent != null && scrollable) {
-      dialogContent = SingleChildScrollView(child: dialogContent);
-    }
-
-    return _CupertinoAlertCard(
-      insetPadding: insetPadding,
-      header: title != null
-          ? Padding(
-              padding: dialogTitlePadding,
-              child: DefaultTextStyle(
-                style: textStyleDialogTitle.copyWith(
-                  color: CupertinoColors.label.resolveFrom(context),
-                ),
-                textAlign: .start,
-                child: title!,
-              ),
-            )
-          : null,
-      body: dialogContent != null
-          ? Padding(
-              padding: title != null
-                  ? dialogContentPadding
-                  : dialogContentNoTitlePadding,
-              child: dialogContent,
-            )
-          : null,
-      footer: SingleChildScrollView(
-        padding: dialogActionsPadding,
-        child: _actions(context),
-      ),
-    );
-  }
-
-  // iOS lays two actions out side by side with the default action trailing,
-  // and otherwise stacks them with the default action on top
-  Widget _actions(BuildContext context) {
-    final List<AdaptiveDialogAction> defaultActions = actions
-        .where((action) => action.isDefaultAction)
-        .toList();
-    final List<AdaptiveDialogAction> otherActions = actions
-        .where((action) => !action.isDefaultAction)
-        .toList();
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (actions.length == 2 &&
-            _actionsFitSideBySide(context, constraints.maxWidth)) {
-          return Row(
-            spacing: smallSpacing,
-            children: [
-              for (final action in [...otherActions, ...defaultActions])
-                Expanded(child: action),
-            ],
-          );
-        }
-
-        return Column(
-          mainAxisSize: .min,
-          crossAxisAlignment: .stretch,
-          spacing: smallSpacing,
-          children: [...defaultActions, ...otherActions],
-        );
-      },
-    );
-  }
-
-  // Check that both action labels fit in half of the available action width,
-  // measured the way CupertinoButton renders them
-  bool _actionsFitSideBySide(BuildContext context, double rowWidth) {
-    final double availableWidth =
-        (rowWidth - smallSpacing - (dialogActionPadding.horizontal * 2)) / 2;
-    final TextStyle baseStyle = CupertinoTheme.of(context)
-        .textTheme
-        .actionTextStyle
-        .merge(textStyleDialogAction);
-
-    return actions.every((action) {
-      final TextPainter painter = TextPainter(
-        text: TextSpan(
-          text: action.text,
-          style: baseStyle.copyWith(
-            fontWeight: action.isDefaultAction ? FontWeight.w600 : null,
+    return GlassDialog(
+      settings: _overlayPlatterSettings(context),
+      // Minimal quality is the only path that keeps an opaque tint fully opaque
+      quality: _reduceTransparency(context) ? .minimal : null,
+      title: title,
+      content: message ?? content,
+      actions: [
+        for (final action in actions)
+          GlassDialogAction(
+            label: action.text,
+            onPressed: action.onPressed,
+            isPrimary: action.isDefaultAction,
+            isDestructive: action.isDestructiveAction,
           ),
-        ),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-
-      return painter.width <= availableWidth;
-    });
+      ],
+    );
   }
 }
 
@@ -492,33 +446,26 @@ class AdaptiveDialogAction extends StatelessWidget {
           : FilledButton.tonal(onPressed: onPressed, child: Text(text));
     }
 
-    // iOS 26 gives actions a translucent neutral fill with label colored text,
-    // reserving the accent fill for the default action
+    // Neutral fill like the alert platter's actions; default is semibold
     final Color neutralColor = _dialogActionColor.resolveFrom(context);
-    final Color accentColor = isDestructiveAction
+    final Color foregroundColor = onPressed == null
+        ? CupertinoColors.tertiaryLabel.resolveFrom(context)
+        : isDestructiveAction
         ? CupertinoColors.systemRed.resolveFrom(context)
-        : CupertinoTheme.of(context).primaryColor;
-    final Color backgroundColor = isDefaultAction ? accentColor : neutralColor;
-    final Color foregroundColor = isDefaultAction
-        ? CupertinoColors.white
-        : (isDestructiveAction
-              ? accentColor
-              : CupertinoColors.label.resolveFrom(context));
+        : CupertinoColors.label.resolveFrom(context);
 
     return CupertinoButton(
       padding: dialogActionPadding,
       minimumSize: const Size(0, dialogActionHeight),
       borderRadius: .circular(dialogActionHeight / 2),
-      color: backgroundColor,
+      color: neutralColor,
       disabledColor: neutralColor,
       onPressed: onPressed,
       child: Text(
         text,
         style: textStyleDialogAction.copyWith(
           fontWeight: isDefaultAction ? FontWeight.w600 : null,
-          color: onPressed != null
-              ? foregroundColor
-              : CupertinoColors.placeholderText.resolveFrom(context),
+          color: foregroundColor,
         ),
         // Long labels wrap and grow the button, as iOS does, rather than
         // truncating at large text sizes
@@ -528,62 +475,44 @@ class AdaptiveDialogAction extends StatelessWidget {
   }
 }
 
-// The iOS 26 alert window: a translucent card of stacked capsules, centered over
-// a blurred backdrop. Alerts and action sheets are the same surface on iOS 26,
-// differing only in what they put inside, so both are built from this card
+// Alert platter card for action sheets whose options GlassDialog can't draw
 class _CupertinoAlertCard extends StatelessWidget {
-  const _CupertinoAlertCard({
-    this.header,
-    this.body,
-    this.footer,
-    this.insetPadding,
-  });
+  const _CupertinoAlertCard({this.header, this.body});
 
   final Widget? header;
   final Widget? body;
-  final Widget? footer;
-  final EdgeInsets? insetPadding;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Dialog(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: insetPadding ?? dialogInsetPadding,
-        shape: RoundedSuperellipseBorder(borderRadius: .circular(dialogRadius)),
-        clipBehavior: .antiAlias,
-        // CupertinoPopupSurface supplies the system blur and vibrancy filter;
-        // its own corner clip is squarer than the dialog shape, so the shape
-        // above is what gets seen. The surface color is painted here instead
-        // of by the popup surface, which is more opaque than an iOS 26 alert.
-        child: Semantics(
-          role: .alertDialog,
-          namesRoute: true,
-          scopesRoute: true,
-          explicitChildNodes: true,
-          label: MaterialLocalizations.of(context).alertDialogLabel,
-          child: CupertinoPopupSurface(
-            isSurfacePainted: false,
-            child: ColoredBox(
-              color: _dialogBackgroundColor.resolveFrom(context),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: dialogWidth),
-                child: LayoutBuilder(
-                  builder: (context, constraints) => Column(
+      child: Padding(
+        padding: .symmetric(vertical: dialogInsetPadding.vertical / 2),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: dialogWidth),
+            child: Semantics(
+              role: .dialog,
+              namesRoute: true,
+              scopesRoute: true,
+              explicitChildNodes: true,
+              label: MaterialLocalizations.of(context).alertDialogLabel,
+              child: DefaultTextStyle(
+                style: CupertinoTheme.of(context).textTheme.textStyle,
+                child: GlassContainer.card(
+                  useOwnLayer: true,
+                  settings: _overlayPlatterSettings(context),
+                  // Minimal keeps the opaque Reduce Transparency tint opaque
+                  quality: _reduceTransparency(context) ? .minimal : .premium,
+                  shape: const LiquidRoundedSuperellipse(
+                    borderRadius: dialogRadius,
+                  ),
+                  padding: noPadding,
+                  child: Column(
                     mainAxisSize: .min,
                     crossAxisAlignment: .stretch,
                     children: [
                       ?header,
                       if (body != null) Flexible(child: body!),
-                      if (footer != null)
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: constraints.maxHeight,
-                          ),
-                          child: footer!,
-                        ),
                     ],
                   ),
                 ),
@@ -595,6 +524,24 @@ class _CupertinoAlertCard extends StatelessWidget {
     );
   }
 }
+
+// Theme glass, fully frosted and densely tinted unless Reduce Transparency
+LiquidGlassSettings? _overlayPlatterSettings(BuildContext context) =>
+    GlassThemeData.of(context)
+        .settingsFor(context)
+        ?.applyTo(const LiquidGlassSettings())
+        .copyWith(
+          frost: _glassFrost,
+          frostOpacity: 1,
+          glassColor: _reduceTransparency(context)
+              ? null
+              : (GlassTheme.brightnessOf(context) == .dark
+                        ? kGlassSolidSurfaceDarkElevated
+                        : kGlassSolidSurfaceLight)
+                    .withValues(alpha: _overlayPlatterTintAlpha),
+        );
+
+const double _overlayPlatterTintAlpha = 0.8;
 
 // Selector list rendered as an iOS 26 action sheet
 class _CupertinoSelectList extends StatelessWidget {
@@ -632,7 +579,6 @@ class _CupertinoSelectList extends StatelessWidget {
         itemBuilder: (context, index) => index < itemCount
             ? itemBuilder(context, index)
             : AdaptiveDialogAction(
-                isDefaultAction: true,
                 text: buttonTextCancel,
                 onPressed: () => Navigator.of(context).pop(false),
               ),
@@ -643,14 +589,7 @@ class _CupertinoSelectList extends StatelessWidget {
   }
 }
 
-// Translucent iOS alert window background, painted over the blurred backdrop
-const CupertinoDynamicColor _dialogBackgroundColor =
-    CupertinoDynamicColor.withBrightness(
-      color: Color(0xacffffff),
-      darkColor: Color(0xac161616),
-    );
-
-// Translucent neutral fill behind a non-default action or a sheet option
+// Translucent neutral fill behind an action or a sheet option
 const CupertinoDynamicColor _dialogActionColor =
     CupertinoDynamicColor.withBrightness(
       color: Color(0x1f000000),
@@ -859,13 +798,7 @@ Widget adaptiveSwitch({
   required Function(bool) onChanged,
 }) {
   if (Platform.isIOS) {
-    return Builder(
-      builder: (context) => GlassSwitch(
-        value: value,
-        onChanged: onChanged,
-        inactiveColor: CupertinoColors.systemFill.resolveFrom(context),
-      ),
-    );
+    return GlassSwitch(value: value, onChanged: onChanged);
   } else {
     return Switch.adaptive(value: value, onChanged: onChanged);
   }
@@ -880,15 +813,12 @@ Widget adaptiveSlider({
   required Function(double) onChanged,
 }) {
   if (Platform.isIOS) {
-    return Builder(
-      builder: (context) => GlassSlider(
-        value: value,
-        min: min,
-        max: max,
-        divisions: divisions,
-        onChanged: onChanged,
-        activeColor: CupertinoColors.activeBlue.resolveFrom(context),
-      ),
+    return GlassSlider(
+      value: value,
+      min: min,
+      max: max,
+      divisions: divisions,
+      onChanged: onChanged,
     );
   } else {
     return Slider.adaptive(
@@ -909,28 +839,13 @@ Widget adaptiveSegmentedControl({
   required Function(bool?) onValueChanged,
 }) {
   if (Platform.isIOS) {
-    return Builder(
-      builder: (context) {
-        final Color primaryColor = CupertinoTheme.of(context).primaryColor;
-        return GlassSegmentedControl(
-          segments: [
-            GlassSegment(id: true, label: buttonTextTrue),
-            GlassSegment(id: false, label: buttonTextFalse),
-          ],
-          selectedIndex: groupValue ? 0 : 1,
-          onSegmentSelected: (i) => onValueChanged(i == 0),
-          backgroundColor: CupertinoColors.systemFill
-              .resolveFrom(context)
-              .withValues(alpha: 0.05),
-          indicatorColor: primaryColor.withValues(alpha: 0.1),
-          selectedTextStyle: textStyleSettingTertiary.copyWith(
-            color: primaryColor,
-          ),
-          unselectedTextStyle: textStyleSettingTertiary.copyWith(
-            color: CupertinoColors.label.resolveFrom(context),
-          ),
-        );
-      },
+    return GlassSegmentedControl(
+      segments: [
+        GlassSegment(id: true, label: buttonTextTrue),
+        GlassSegment(id: false, label: buttonTextFalse),
+      ],
+      selectedIndex: groupValue ? 0 : 1,
+      onSegmentSelected: (i) => onValueChanged(i == 0),
     );
   } else {
     return SegmentedButton<bool>(
@@ -969,20 +884,6 @@ Widget adaptivePageHeader(
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark)
         : null,
-    // Frosted glass background on pinned iOS headers
-    flexibleSpace: Platform.isIOS && pinned
-        ? Builder(
-            builder: (ctx) => ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  color: Theme.of(ctx).scaffoldBackgroundColor
-                      .withValues(alpha: 0.75),
-                ),
-              ),
-            ),
-          )
-        : null,
     automaticallyImplyLeading: false,
     leading: leading,
     titleSpacing: 0,
@@ -1002,6 +903,25 @@ Widget adaptivePageHeader(
   );
 }
 
+// Nav bar action that runs a callback rather than pushing a route
+class NavBarAction {
+  const NavBarAction({
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.visible,
+  });
+
+  final Object id;
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+  // Shows and hides the action; null means always shown. A listenable rather
+  // than a flag so the iOS cluster can animate without its items changing.
+  final ValueListenable<bool>? visible;
+}
+
 // Navigation bar that is Material on Android and Cupertino on iOS
 class PlatformAdaptiveNavBar extends StatelessWidget
     implements PreferredSizeWidget, ObstructingPreferredSizeWidget {
@@ -1018,6 +938,7 @@ class PlatformAdaptiveNavBar extends StatelessWidget
     this.actionLabel,
     this.secondaryActionLabel,
     this.largeTitleController,
+    this.extraActions = const [],
   });
 
   final bool isPoppable;
@@ -1034,6 +955,8 @@ class PlatformAdaptiveNavBar extends StatelessWidget
   // Fades the iOS title in as the page header scrolls away; pages that omit
   // it show no title at all
   final GlassLargeTitleController? largeTitleController;
+  // iOS only: shown ahead of the route actions in the same capsule
+  final List<NavBarAction> extraActions;
 
   @override
   bool shouldFullyObstruct(BuildContext context) => !Platform.isIOS;
@@ -1053,66 +976,80 @@ class PlatformAdaptiveNavBar extends StatelessWidget
 
     if (Platform.isIOS) {
       // Chrome declared as data so the shell can hoist it above the Navigator;
-      // a cluster of items renders as one capsule. Registered directly since
-      // GlassAppBar.pinned can't set the shell's inset.
-      return GlassPinnedBarChrome(
-        horizontalInset: navBarChromeInset,
-        largeTitleController: largeTitleController,
-        // Supplied as a leading item; the shell's own back button can't be tinted
-        backButton: false,
-        leading: isPoppable
-            ? [
-                _navBarItem(
-                  context,
-                  id: 'back',
-                  icon: Icon(
-                    previousPageTitle != null
-                        ? CupertinoIcons.chevron_back
-                        : CupertinoIcons.xmark,
+      // a cluster of items renders as one capsule. The padding's leading edge
+      // sets the shell's inset.
+      return _NavBarBounds(
+        child: GlassAppBar.pinned(
+          buttonSettings: _liquidGlassSettingsOf(context),
+          // Scrolled-under content can't show through, as on native bars
+          backdropTint: _reduceTransparency(context)
+              ? Theme.of(context).scaffoldBackgroundColor
+              : null,
+          largeTitleController: largeTitleController,
+          // Supplied as a leading item; the shell's own back button can't be tinted
+          backButton: false,
+          leading: isPoppable
+              ? [
+                  _navBarItem(
+                    context,
+                    id: 'back',
+                    icon: Icon(
+                      previousPageTitle != null
+                          ? CupertinoIcons.chevron_back
+                          : CupertinoIcons.xmark,
+                    ),
+                    label: previousPageTitle ?? buttonTextDone,
+                    onTap: () => Navigator.of(context).pop(),
                   ),
-                  label: previousPageTitle ?? buttonTextDone,
-                  onTap: () => Navigator.of(context).pop(),
-                ),
-              ]
-            : const [],
-        actions: [
-          if (hasSecondaryAction)
-            _navBarItem(
-              context,
-              id: 'secondaryAction',
-              icon: secondaryActionIcon!,
-              label: secondaryActionLabel,
-              onTap: adaptiveOnPressed(context, route: secondaryActionRoute!)!,
-            ),
-          if (hasAction)
-            _navBarItem(
-              context,
-              id: 'action',
-              icon: actionIcon!,
-              label: actionLabel,
-              onTap: adaptiveOnPressed(context, route: actionRoute!)!,
-            ),
-        ],
-        builder: (context, chrome) => GlassAppBar(
+                ]
+              : const [],
+          actions: [
+            for (final NavBarAction extra in extraActions)
+              ?_extraNavBarItem(context, extra),
+            if (hasSecondaryAction)
+              _navBarItem(
+                context,
+                id: 'secondaryAction',
+                icon: secondaryActionIcon!,
+                label: secondaryActionLabel,
+                onTap: adaptiveOnPressed(
+                  context,
+                  route: secondaryActionRoute!,
+                )!,
+              ),
+            if (hasAction)
+              _navBarItem(
+                context,
+                id: 'action',
+                icon: actionIcon!,
+                label: actionLabel,
+                onTap: adaptiveOnPressed(context, route: actionRoute!)!,
+              ),
+          ],
           padding: navBarPadding.add(.only(top: navBarTopInset)),
           // No controller means the page opted out of a title entirely, rather
           // than wanting one pinned on screen the whole time. The color is set
           // from the app theme because CupertinoTheme's brightness does not
           // track it, which left the title white on white in light mode.
-          title: largeTitleController == null
+          // In the strip the pinned bar would duplicate the page's own header.
+          title: largeTitleController == null || inVerticalBarStrip(context)
               ? null
-              : Text(
-                  title,
-                  style: TextStyle(
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
+              : _NavBarTitle(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                    style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                    ),
                   ),
                 ),
-          largeTitleController: largeTitleController,
+          // Leading-aligned so the title gets the room left beside the items;
+          // _NavBarTitle centers it on the bar again where it fits
+          centerTitle: false,
           // Default 44 squashes the 46pt items, shrinking them while a dialog
           // hands the chrome back to the route
           toolbarHeight: _navBarButtonSize,
-          leading: chrome.leading,
-          actions: chrome.actions.isEmpty ? null : chrome.actions,
         ),
       );
     } else {
@@ -1162,6 +1099,164 @@ GlassBarItem _navBarItem(
   );
 }
 
+// Nav bar item that grows in and shrinks out as its action shows and hides.
+// Icons go vertical in the iPhone Duo strip, so there it is a plain icon item.
+GlassBarItem? _extraNavBarItem(BuildContext context, NavBarAction action) {
+  if (inVerticalBarStrip(context)) {
+    if (!(action.visible?.value ?? true)) return null;
+    return _navBarItem(
+      context,
+      id: action.id,
+      icon: action.icon,
+      label: action.label,
+      onTap: action.onTap,
+    );
+  }
+  final ValueListenable<bool>? visible = action.visible;
+  return GlassBarItem.custom(
+    id: action.id,
+    label: action.label,
+    onTap: () {
+      if (visible?.value ?? true) action.onTap();
+    },
+    child: _collapsibleNavBarIcon(action.id, action.icon, visible),
+  );
+}
+
+// The shell shows an item's old content until it changes identity, so each
+// action reuses one content widget and animates from its listenable instead
+final Map<Object, _CollapsibleNavBarIcon> _collapsibleNavBarIcons = {};
+
+_CollapsibleNavBarIcon _collapsibleNavBarIcon(
+  Object id,
+  Widget icon,
+  ValueListenable<bool>? visible,
+) {
+  final _CollapsibleNavBarIcon? cached = _collapsibleNavBarIcons[id];
+  if (cached != null &&
+      identical(cached.visible, visible) &&
+      identical(cached.icon, icon)) {
+    return cached;
+  }
+  return _collapsibleNavBarIcons[id] = _CollapsibleNavBarIcon(
+    icon: icon,
+    visible: visible,
+  );
+}
+
+// Nav bar icon that grows in and shrinks out of its cluster
+class _CollapsibleNavBarIcon extends StatelessWidget {
+  const _CollapsibleNavBarIcon({required this.icon, required this.visible});
+
+  final Widget icon;
+  final ValueListenable<bool>? visible;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget content = IconTheme.merge(
+      data: IconThemeData(
+        color: CupertinoTheme.of(context).primaryColor,
+        size: GlassNavPinnedMetrics.iconSize,
+      ),
+      child: Center(child: icon),
+    );
+    final ValueListenable<bool>? visible = this.visible;
+    if (visible == null) {
+      return SizedBox(width: _navBarButtonSize, child: content);
+    }
+    return ValueListenableBuilder<bool>(
+      valueListenable: visible,
+      builder: (context, isVisible, child) => TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: isVisible ? 1 : 0),
+        duration: longAnimationDuration,
+        curve: Curves.easeInOutCubic,
+        builder: (context, t, child) => ClipRect(
+          child: SizedBox(
+            width: _navBarButtonSize * t,
+            child: OverflowBox(
+              minWidth: _navBarButtonSize,
+              maxWidth: _navBarButtonSize,
+              child: Opacity(opacity: t, child: child),
+            ),
+          ),
+        ),
+        child: child,
+      ),
+      child: content,
+    );
+  }
+}
+
+// Marks the nav bar's bounds so its title can center on them
+class _NavBarBounds extends SingleChildRenderObjectWidget {
+  const _NavBarBounds({required super.child});
+
+  @override
+  RenderProxyBox createRenderObject(BuildContext context) =>
+      _RenderNavBarBounds();
+}
+
+class _RenderNavBarBounds extends RenderProxyBox {}
+
+// Nav bar title that centers on the bar where it fits, and otherwise slides
+// aside within the room left between the leading and trailing items
+class _NavBarTitle extends SingleChildRenderObjectWidget {
+  const _NavBarTitle({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderNavBarTitle();
+}
+
+class _RenderNavBarTitle extends RenderShiftedBox {
+  _RenderNavBarTitle() : super(null);
+
+  // Keeps the title clear of the items, beyond the bar's own 8pt gap
+  static const double _margin = smallSpacing;
+
+  @override
+  void performLayout() {
+    final RenderBox? child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(
+      constraints.loosen().deflate(
+        const EdgeInsets.symmetric(horizontal: _margin),
+      ),
+      parentUsesSize: true,
+    );
+    size = constraints.constrain(Size(constraints.maxWidth, child.size.height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final RenderBox? child = this.child;
+    if (child == null) return;
+    // Our place in the bar is only known once the bar is laid out
+    final double maxDx = (size.width - _margin - child.size.width).clamp(
+      _margin,
+      size.width,
+    );
+    double dx = (size.width - child.size.width) / 2;
+    RenderObject? bar = parent;
+    while (bar != null && bar is! _RenderNavBarBounds) {
+      bar = bar.parent;
+    }
+    if (bar is _RenderNavBarBounds) {
+      final double left = localToGlobal(.zero, ancestor: bar).dx;
+      dx = bar.size.width / 2 - left - child.size.width / 2;
+    }
+    dx = dx.clamp(_margin, maxDx);
+    final Offset childOffset = Offset(
+      dx,
+      (size.height - child.size.height) / 2,
+    );
+    (child.parentData! as BoxParentData).offset = childOffset;
+    context.paintChild(child, offset + childOffset);
+  }
+}
+
 // Slide-up tween for the transitionUp route animation
 final _slideUpTween = Tween<Offset>(
   begin: const Offset(0, 1),
@@ -1182,14 +1277,17 @@ Function()? adaptiveOnPressed(
                 pageBuilder: (_, _, _) => route,
                 transitionDuration: transitionAnimationDuration,
                 reverseTransitionDuration: transitionAnimationDuration,
-                transitionsBuilder: (_, animation, _, child) {
-                  return SlideTransition(
-                    position: animation.drive(_slideUpTween),
-                    child: child,
-                  );
+                transitionsBuilder: (context, animation, _, child) {
+                  // Reduce Motion fades in place of the slide, as iOS does
+                  return MediaQuery.disableAnimationsOf(context)
+                      ? FadeTransition(opacity: animation, child: child)
+                      : SlideTransition(
+                          position: animation.drive(_slideUpTween),
+                          child: child,
+                        );
                 },
               )
-            : CupertinoPageRoute<void>(builder: (_) => route),
+            : GlassPageRoute<void>(builder: (_) => route),
       );
     } else {
       Navigator.of(context)
@@ -1236,21 +1334,39 @@ class PlatformAdaptiveBottomNavBar extends StatelessWidget {
         unselectedIconColor: labelColor,
         selectedLabelColor: primaryColor,
         unselectedLabelColor: labelColor,
-        labelFontSize: 11,
         indicatorColor: primaryColor.withValues(alpha: 0.1),
         glowDuration: shortAnimationDuration,
-        settings: liquidGlassSettings,
+        settings: _liquidGlassSettingsOf(context),
       );
 
       // In iPhone Duo's vertical strip the bar positions itself
       if (inVerticalBarStrip(context)) return tabBar;
 
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 24),
+      final bool reduceTransparency = _reduceTransparency(context);
+      final Widget bar = Padding(
+        padding: EdgeInsets.only(top: reduceTransparency ? 12 : 0, bottom: 24),
         child: Row(
           mainAxisAlignment: .center,
           children: [SizedBox(width: barWidth, child: tabBar)],
         ),
+      );
+      if (!reduceTransparency) return bar;
+
+      // Opaque band behind the bar, as native tab bars get
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border(
+            top: BorderSide(
+              color: resolveGlassSolidSurfaceColor(
+                context,
+                override: CupertinoColors.separator,
+              ),
+              width: 0,
+            ),
+          ),
+        ),
+        child: bar,
       );
     } else {
       return BottomNavigationBar(
@@ -1263,11 +1379,71 @@ class PlatformAdaptiveBottomNavBar extends StatelessWidget {
   }
 }
 
-// Installed as LiquidGlassWidgets.globalSettings. The transparent glassColor
-// keeps the tab bar readable in dark mode; GlassTabBar.bottom needs it passed.
-final liquidGlassSettings = LiquidGlassSettings(
+// Chrome and dialog frost, wider than iOS 27's 8 so busy content doesn't show
+const double _glassFrost = 16;
+
+// Chrome glass, passed explicitly: as globalSettings it unfrosts GlassDialog
+final _liquidGlassSettings = LiquidGlassSettings(
+  frost: _glassFrost,
   shadow: [BoxShadow(color: shadowColor, blurRadius: 12)],
 );
+
+// Under Reduce Transparency, chrome goes solid like native controls do
+bool _reduceTransparency(BuildContext context) =>
+    GlassAccessibilityData.of(context).reduceTransparency;
+
+// Dark and Reduce Transparency chrome take the theme tint; light stays clear
+LiquidGlassSettings _liquidGlassSettingsOf(BuildContext context) =>
+    _reduceTransparency(context) || GlassTheme.brightnessOf(context) == .dark
+    ? _liquidGlassSettings.copyWith(
+        glassColor: GlassThemeData.of(context).settingsFor(context)?.glassColor,
+      )
+    : _liquidGlassSettings;
+
+// Opaque tints for theme-resolved glass; chrome reads its tint from here too
+final GlassThemeData reduceTransparencyGlassTheme = GlassThemeData(
+  light: GlassThemeVariant.light.copyWith(
+    settings: GlassThemeSettings.ios27Light.copyWith(
+      glassColor: kGlassSolidSurfaceLight,
+    ),
+  ),
+  dark: GlassThemeVariant.dark.copyWith(
+    settings: GlassThemeSettings.ios27Dark.copyWith(
+      glassColor: kGlassSolidSurfaceDark,
+    ),
+  ),
+);
+
+// Show a dialog route appropriate to platform; on iOS the glass materializes,
+// since a fade can't draw glass until it ends
+Future<T?> showPlatformAdaptiveDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = false,
+}) {
+  if (!Platform.isIOS) {
+    return showAdaptiveDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      builder: builder,
+    );
+  }
+  return Navigator.of(context, rootNavigator: true).push<T>(
+    CupertinoDialogRoute<T>(
+      context: context,
+      builder: builder,
+      barrierDismissible: barrierDismissible,
+      transitionBuilder: (context, animation, secondaryAnimation, child) =>
+          GlassMaterializeTransition(
+            // Finish before the closing spring's slow tail, where frost lingers
+            animation: animation.drive(
+              CurveTween(curve: const Interval(0.05, 1)),
+            ),
+            child: child,
+          ),
+    ),
+  );
+}
 
 // Display a selector list that is Material on Android and Cupertino on iOS
 Future<bool?> openPlatformAdaptiveSelectList({
@@ -1280,7 +1456,7 @@ Future<bool?> openPlatformAdaptiveSelectList({
 }) async {
   if (Platform.isIOS) {
     // iOS style action sheet
-    return showAdaptiveDialog<bool>(
+    return showPlatformAdaptiveDialog<bool>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
@@ -1294,12 +1470,12 @@ Future<bool?> openPlatformAdaptiveSelectList({
     );
   } else {
     // Scrolling dialog list
-    return showAdaptiveDialog<bool>(
+    return showPlatformAdaptiveDialog<bool>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
         return PlatformAdaptiveDialog(
-          title: Text(titleText),
+          title: titleText,
           content: SizedBox(
             width: double.maxFinite,
             child: Scrollbar(

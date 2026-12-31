@@ -1,0 +1,5 @@
+* New option to ring like an alarm when timers finish.
+* Improved accessibility support.
+* Additional tea button size options, and new timer stats.
+* UI improvements.
+* Language translation updates - contribute via Weblate!

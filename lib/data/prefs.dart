@@ -384,6 +384,15 @@ abstract class Prefs {
     sharedPrefs.setBool(prefSkipTutorial, true);
   }
 
+  // Get and set status of the tip about ringing like an alarm
+  static bool get showAlarmTip {
+    return !(sharedPrefs.getBool(prefSkipAlarmTip) ?? false);
+  }
+
+  static void setSkipAlarmTip() {
+    sharedPrefs.setBool(prefSkipAlarmTip, true);
+  }
+
   // Get and increment review prompt counter
   static int get reviewPromptCounter {
     return (sharedPrefs.getInt(prefReviewPromptCounter) ?? 0);
@@ -429,9 +438,11 @@ enum CupStyle {
 
 // Timer button size options
 enum ButtonSize {
+  xsmall(3, .prefs_button_size_xsmall, 0.8),
   small(0, .prefs_button_size_small, 0.9),
   medium(1, .prefs_button_size_medium, 1),
-  large(2, .prefs_button_size_large, 1.1);
+  large(2, .prefs_button_size_large, 1.1),
+  xlarge(4, .prefs_button_size_xlarge, 1.2);
 
   const ButtonSize(this.value, this._nameString, this.scale);
 

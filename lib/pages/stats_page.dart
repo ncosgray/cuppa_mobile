@@ -65,6 +65,7 @@ class _StatsWidgetState extends State<StatsWidget> {
   double _totalAmountG = 0;
   double _totalAmountTsp = 0;
   double _teasPerDay = 0;
+  String _lastTea = '';
   String _morningTea = '';
   String _afternoonTea = '';
   List<Stat> _summaryStats = [];
@@ -294,6 +295,7 @@ class _StatsWidgetState extends State<StatsWidget> {
     _starredCount = await Stats.getMetric(MetricQuery.starredCount);
     _extraInfusionCount = await Stats.getMetric(MetricQuery.extraInfusionCount);
     _totalTime = await Stats.getMetric(MetricQuery.totalTime);
+    _lastTea = await Stats.getString(StringQuery.lastTea);
     _morningTea = await Stats.getString(StringQuery.morningTea);
     _afternoonTea = await Stats.getString(StringQuery.afternoonTea);
     _summaryStats = await Stats.getTeaStats(ListQuery.summaryStats);
@@ -553,6 +555,13 @@ class _StatsWidgetState extends State<StatsWidget> {
               metricName: AppString.stats_tea_amount.translate(),
               metric: _totalAmount,
             ),
+          ),
+        ),
+        Visibility(
+          visible: _lastTea.isNotEmpty,
+          child: _metricWidget(
+            metricName: AppString.stats_last_tea.translate(),
+            metric: _lastTea,
           ),
         ),
         Visibility(

@@ -12,6 +12,7 @@
 
 // Cuppa tea timer button
 
+import 'package:cuppa_mobile/common/accessibility.dart';
 import 'package:cuppa_mobile/common/colors.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/helpers.dart';
@@ -88,7 +89,7 @@ class TeaButton extends StatelessWidget {
             child: Column(
               mainAxisSize: .min,
               children: [
-                _timerButton(textColor, extraInfoSize, provider),
+                _timerButton(context, textColor, extraInfoSize, provider),
                 _cancelButton(context, showCancel),
               ],
             ),
@@ -102,6 +103,7 @@ class TeaButton extends StatelessWidget {
 
   // Start tea timer button
   DecoratedBox _timerButton(
+    BuildContext context,
     Color textColor,
     double extraInfoSize,
     AppProvider provider,
@@ -110,91 +112,118 @@ class TeaButton extends StatelessWidget {
       decoration: BoxDecoration(color: tea.isActive ? tea.getColor() : null),
       child: IgnorePointer(
         ignoring: onPressed == null && onLongPress == null,
-        child: InkWell(
-          onTap: _handleTap,
-          onLongPress: _handleLongPress,
-          child: AnimatedOpacity(
-            opacity: fade ? fadeOpacity : noOpacity,
-            duration: longAnimationDuration,
-            child: Container(
-              constraints: BoxConstraints(
-                minHeight: teaButtonHeight * scale,
-                minWidth: teaButtonWidth * scale,
-              ),
-              margin: largeDefaultPadding,
-              // Timer icon with tea name
-              child: Column(
-                mainAxisAlignment: .center,
-                children: [
-                  Row(
-                    mainAxisAlignment: .center,
-                    children: [
-                      Icon(
-                        tea.teaIcon,
-                        color: textColor,
-                        size: teaIconSize * scale,
-                      ),
-                      // Infusion number indicator
-                      if (tea.multipleInfusions)
-                        _InfusionBadge(
-                          tea: tea,
-                          textColor: textColor,
-                          scale: scale,
-                        ),
-                    ],
+        // One screen reader stop with the brewing details in words
+        child: MergeSemantics(
+          child: InkWell(
+            onTap: _handleTap,
+            onLongPress: _handleLongPress,
+            child: Semantics(
+              button: true,
+              enabled: onPressed != null,
+              selected: tea.isActive,
+              label: _semanticsLabel(context, provider),
+              onLongPressHint: AppString.settings_title.translate(),
+              excludeSemantics: true,
+              child: AnimatedOpacity(
+                opacity: fade ? fadeOpacity : noOpacity,
+                duration: longAnimationDuration,
+                child: Container(
+                  constraints: BoxConstraints(
+                    minHeight: teaButtonHeight * scale,
+                    minWidth: teaButtonWidth * scale,
                   ),
-                  Text(
-                    tea.name,
-                    style: textStyleButton.copyWith(
-                      color: textColor,
-                      fontSize: textStyleButton.fontSize! * scale,
-                    ),
-                  ),
-                  // Optional extra info: brew time, temp, and ratio display
-                  Column(
+                  margin: largeDefaultPadding,
+                  // Timer icon with tea name
+                  child: Column(
                     mainAxisAlignment: .center,
-                    mainAxisSize: .min,
                     children: [
                       Row(
                         mainAxisAlignment: .center,
                         children: [
-                          // Brew time
-                          _extraInfoItem(
-                            infoType: ExtraInfo.brewTime,
-                            text: formatTimer(tea.currentBrewTime),
+                          Icon(
+                            tea.teaIcon,
                             color: textColor,
-                            fontSize: extraInfoSize,
+                            size: teaIconSize * scale,
                           ),
-                          // Brew temperature
+                          // Infusion number indicator
+                          if (tea.multipleInfusions)
+                            _InfusionBadge(
+                              tea: tea,
+                              textColor: textColor,
+                              scale: scale,
+                            ),
+                        ],
+                      ),
+                      Text(
+                        tea.name,
+                        style: textStyleButton.copyWith(
+                          color: textColor,
+                          fontSize: textStyleButton.fontSize! * scale,
+                        ),
+                      ),
+                      // Optional extra info: brew time, temp, and ratio display
+                      Column(
+                        mainAxisAlignment: .center,
+                        mainAxisSize: .min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: .center,
+                            children: [
+                              // Brew time
+                              _extraInfoItem(
+                                infoType: ExtraInfo.brewTime,
+                                text: formatTimer(tea.currentBrewTime),
+                                color: textColor,
+                                fontSize: extraInfoSize,
+                              ),
+                              // Brew temperature
+                              _extraInfoItem(
+                                infoType: ExtraInfo.brewTemp,
+                                text: tea.brewTemp > roomTemp
+                                    ? tea.getTempDisplay(
+                                        useCelsius: provider.useCelsius,
+                                      )
+                                    : '',
+                                color: textColor,
+                                fontSize: extraInfoSize,
+                              ),
+                            ],
+                          ),
+                          // Brew ratio
                           _extraInfoItem(
-                            infoType: ExtraInfo.brewTemp,
-                            text: tea.brewTemp > roomTemp
-                                ? tea.getTempDisplay(
-                                    useCelsius: provider.useCelsius,
-                                  )
-                                : '',
+                            infoType: ExtraInfo.brewRatio,
+                            text: tea.brewRatio.ratioString,
                             color: textColor,
                             fontSize: extraInfoSize,
+                            isEnabled: provider.useBrewRatios,
                           ),
                         ],
                       ),
-                      // Brew ratio
-                      _extraInfoItem(
-                        infoType: ExtraInfo.brewRatio,
-                        text: tea.brewRatio.ratioString,
-                        color: textColor,
-                        fontSize: extraInfoSize,
-                        isEnabled: provider.useBrewRatios,
-                      ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  // Tea name with brew time, temperature, ratio, and infusion for screen readers
+  String _semanticsLabel(BuildContext context, AppProvider provider) {
+    return [
+      tea.name,
+      spokenTimer(context, tea.currentBrewTime),
+      if (tea.brewTemp > roomTemp)
+        tea.getTempDisplay(useCelsius: provider.useCelsius),
+      if (provider.useBrewRatios) tea.brewRatio.ratioString,
+      if (tea.multipleInfusions)
+        AppString.tea_infusion_of.translate(
+          currentInfusion: tea.currentInfusion,
+          totalInfusions: tea.numInfusions,
+        ),
+    ].join(', ');
   }
 
   // Text widget for extra info item
@@ -230,24 +259,34 @@ class TeaButton extends StatelessWidget {
       duration: longAnimationDuration,
       curve: Curves.easeInOut,
       child: showCancel
-          ? InkWell(
-              onTap: _handleCancelTap,
-              child: Ink(
-                color: Theme.of(context).colorScheme.error,
-                child: SizedBox(
-                  height: cancelButtonHeight * scale,
-                  child: Row(
-                    mainAxisAlignment: .center,
-                    spacing: smallSpacing,
-                    children: [
-                      cancelIcon(color: Theme.of(context).colorScheme.onError),
-                      Text(
-                        AppString.cancel_button.translate(),
-                        style: textStyleButtonTertiary.copyWith(
-                          color: Theme.of(context).colorScheme.onError,
-                        ),
+          ? MergeSemantics(
+              child: InkWell(
+                onTap: _handleCancelTap,
+                child: Semantics(
+                  button: true,
+                  // Names the tea, since two timers can each show a Cancel
+                  label: '${AppString.cancel_button.translate()}, ${tea.name}',
+                  excludeSemantics: true,
+                  child: Ink(
+                    color: Theme.of(context).colorScheme.error,
+                    child: SizedBox(
+                      height: cancelButtonHeight * scale,
+                      child: Row(
+                        mainAxisAlignment: .center,
+                        spacing: smallSpacing,
+                        children: [
+                          cancelIcon(
+                            color: Theme.of(context).colorScheme.onError,
+                          ),
+                          Text(
+                            AppString.cancel_button.translate(),
+                            style: textStyleButtonTertiary.copyWith(
+                              color: Theme.of(context).colorScheme.onError,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

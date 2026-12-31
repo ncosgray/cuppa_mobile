@@ -32,12 +32,12 @@ Future showConfirmDialog({
     listBody.add(bodyExtra);
   }
 
-  return showAdaptiveDialog<bool>(
+  return showPlatformAdaptiveDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (BuildContext context) {
       return PlatformAdaptiveDialog(
-        title: Text(AppString.confirm_title.translate()),
+        title: AppString.confirm_title.translate(),
         message: SingleChildScrollView(
           child: Column(
             mainAxisSize: .min,
@@ -69,7 +69,7 @@ Future showInfoDialog({
   required BuildContext context,
   required String message,
 }) {
-  return showAdaptiveDialog(
+  return showPlatformAdaptiveDialog(
     context: context,
     barrierDismissible: false,
     builder: (BuildContext context) {

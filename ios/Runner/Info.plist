@@ -64,8 +64,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>This lets timer alerts ring like an alarm when your tea is ready.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>This helps you find find exported Cuppa data. Cuppa won't access your camera unless you choose to.</string>
+	<string>This helps you find exported Cuppa data. Cuppa won't access your camera unless you choose to.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>This allows you to share exported Cuppa data with nearby devices.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

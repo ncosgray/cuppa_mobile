@@ -13,6 +13,7 @@
 // Cuppa timer button list
 // - Start, confirm, cancel timers
 
+import 'package:cuppa_mobile/common/accessibility.dart';
 import 'package:cuppa_mobile/common/colors.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/dialogs.dart';
@@ -69,7 +70,8 @@ class _TeaButtonListState extends State<TeaButtonList> {
       bool isFirstRun = provider.initializeDefaults();
 
       // Start a tutorial for new users
-      if (isFirstRun && Prefs.showTutorial) {
+      bool isNewUser = isFirstRun && Prefs.showTutorial;
+      if (isNewUser) {
         startTutorial();
         Prefs.setSkipTutorial();
       }
@@ -77,6 +79,13 @@ class _TeaButtonListState extends State<TeaButtonList> {
       // Manage timers
       _checkNextTimer();
       ShortcutHandler.listen(_handleShortcut);
+
+      // New users don't need to hear what's new
+      if (isNewUser) {
+        Prefs.setSkipAlarmTip();
+      } else {
+        showAlarmTip(provider);
+      }
     });
   }
 
@@ -307,10 +316,13 @@ class _TeaButtonListState extends State<TeaButtonList> {
         );
         return FadeTransition(
           opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.9, end: 1).animate(curved),
-            child: child,
-          ),
+          // Reduce Motion keeps the fade but drops the zoom
+          child: MediaQuery.disableAnimationsOf(context)
+              ? child
+              : ScaleTransition(
+                  scale: Tween<double>(begin: 0.9, end: 1).animate(curved),
+                  child: child,
+                ),
         );
       },
     ).whenComplete(() => _settingsDialogContext = null);
@@ -331,6 +343,7 @@ class _TeaButtonListState extends State<TeaButtonList> {
       Provider.of<AppProvider>(context, listen: false),
       resume: resume,
     );
+    if (!resume) announceTimerStart(context, tea);
 
     if (autoScroll) {
       // Ensure we are on the home screen (timer page)
@@ -374,6 +387,11 @@ class _TeaButtonListState extends State<TeaButtonList> {
           ..notifyTimerTick();
       }
     }
+
+    // Clear alarms left over from timers that ended or were lost
+    cancelInactiveAlarms(
+      provider.activeTeas.map((tea) => tea.timerNotifyID).nonNulls.toList(),
+    );
   }
 
   // Ask to cancel and free a timer slot if needed

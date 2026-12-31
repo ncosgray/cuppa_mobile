@@ -170,7 +170,7 @@ void Function(Timer? ticker) handleTimerTick(
 // Cancel a timer
 Future<void> cancelTimer(TeaTimer timer) async {
   timer.stop();
-  await notify.cancel(id: timer.notifyID);
+  await cancelNotification(timer.notifyID);
   await cancelOngoingNotification(timer.notifyID);
 }
 

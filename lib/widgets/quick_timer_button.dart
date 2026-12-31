@@ -13,6 +13,7 @@
 // Quick Timer button widget
 // - Floating button to start or cancel a Quick Timer
 
+import 'package:cuppa_mobile/common/accessibility.dart';
 import 'package:cuppa_mobile/common/constants.dart';
 import 'package:cuppa_mobile/common/icons.dart';
 import 'package:cuppa_mobile/common/platform_adaptive.dart';
@@ -68,7 +69,7 @@ Future<Null> openQuickTimerDialog(BuildContext context) async {
   final String quickTimerLabel = AppString.quick_timer.translate();
 
   // Ask for Quick Timer brewing time
-  final result = await showAdaptiveDialog<BrewTimeResult>(
+  final result = await showPlatformAdaptiveDialog<BrewTimeResult>(
     context: context,
     barrierDismissible: true,
     builder: (BuildContext context) {
@@ -82,7 +83,7 @@ Future<Null> openQuickTimerDialog(BuildContext context) async {
         initialSeconds: currentSeconds,
         secondOptions: brewTimeSecondOptions,
         buttonTextCancel: AppString.cancel_button.translate(),
-        title: Text(quickTimerLabel),
+        title: quickTimerLabel,
         buttonTextOK: AppString.start_button.translate(),
         showInfusionSettings: false,
       );
@@ -93,5 +94,6 @@ Future<Null> openQuickTimerDialog(BuildContext context) async {
     // Save and start a timer
     provider.setQuickTimer(quickTimerLabel, result.brewTime);
     setTimer(provider.quickTimer, provider);
+    if (context.mounted) announceTimerStart(context, provider.quickTimer);
   }
 }

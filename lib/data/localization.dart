@@ -112,6 +112,7 @@ enum AppString {
   new_tea_default_subtext('new_tea_default_subtext'),
   no_button('no_button'),
   notify_issue_alarm_volume('notify_issue_alarm_volume'),
+  notify_issue_alarms_disabled('notify_issue_alarms_disabled'),
   notify_issue_disabled('notify_issue_disabled'),
   notify_issue_fix('notify_issue_fix'),
   notify_issue_muted('notify_issue_muted'),
@@ -133,6 +134,8 @@ enum AppString {
   prefs_button_size_small('prefs_button_size_small'),
   prefs_button_size_medium('prefs_button_size_medium'),
   prefs_button_size_large('prefs_button_size_large'),
+  prefs_button_size_xlarge('prefs_button_size_xlarge'),
+  prefs_button_size_xsmall('prefs_button_size_xsmall'),
   prefs_cup_style('prefs_cup_style'),
   prefs_cup_style_chinese('prefs_cup_style_chinese'),
   prefs_cup_style_classic('prefs_cup_style_classic'),
@@ -181,6 +184,7 @@ enum AppString {
   stats_header('stats_header'),
   stats_include_deleted('stats_include_deleted'),
   stats_infusions('stats_infusions'),
+  stats_last_tea('stats_last_tea'),
   stats_no_data_1('stats_no_data_1'),
   stats_no_data_2('stats_no_data_2'),
   stats_quick_timer('stats_quick_timer'),
@@ -217,6 +221,9 @@ enum AppString {
   theme_light('theme_light'),
   theme_system('theme_system'),
   theme_system_black('theme_system_black'),
+  timer_remaining('timer_remaining'),
+  timer_silent('timer_silent'),
+  tip_alarm_notify('tip_alarm_notify'),
   tutorial('tutorial'),
   tutorial_info('tutorial_info'),
   tutorial_text1('tutorial_text1'),
@@ -252,12 +259,14 @@ enum AppString {
     int currentInfusion = 0,
     int totalInfusions = 0,
     String buildNumber = '',
+    String timeRemaining = '',
   }) {
     return AppLocalizations.translate(key)
         .replaceAll('{{tea_name}}', teaName)
         .replaceAll('{{current_infusion}}', currentInfusion.toString())
         .replaceAll('{{total_infusions}}', totalInfusions.toString())
         .replaceAll('{{build_number}}', buildNumber)
+        .replaceAll('{{time_remaining}}', timeRemaining)
         .replaceAll('{{app_name}}', appName)
         .replaceAll('{{favorites_max}}', favoritesMaxCount.toString())
         .replaceAll('{{teas_max}}', teasMaxCount.toString())

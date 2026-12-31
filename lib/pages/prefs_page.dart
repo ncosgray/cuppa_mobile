@@ -36,6 +36,7 @@ import 'package:cuppa_mobile/widgets/tea_settings_list.dart';
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
 // Cuppa Preferences page
@@ -59,25 +60,79 @@ class _PrefsWidgetState extends State<PrefsWidget>
     value: 1,
   );
 
+  // Fade each tab's header in as the iOS nav bar title. One per tab, since
+  // both tab lists stay mounted and a scroll controller can drive only one.
+  final List<GlassLargeTitleController>? _titleControllers = Platform.isIOS
+      ? [
+          GlassLargeTitleController(collapseTitleHeight: kToolbarHeight),
+          GlassLargeTitleController(collapseTitleHeight: kToolbarHeight),
+        ]
+      : null;
+
+  // Teas list, so the nav bar can offer its header actions once scrolled away
+  final GlobalKey<TeaSettingsListState> _teaListKey = .new();
+  final ValueNotifier<bool> _teasActionsVisible = .new(false);
+  bool _layoutColumns = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleControllers?[0].addListener(_teasScrollListener);
+  }
+
+  // Show the Teas actions while the Teas header is scrolled away
+  void _teasScrollListener() {
+    final GlassLargeTitleController? controller = _titleControllers?[0];
+    if (controller == null) return;
+    final bool visible =
+        controller.collapseProgress >= 1.0 &&
+        (_layoutColumns || _navIndex == 0);
+    if (visible == _teasActionsVisible.value) return;
+    // Rebuild too, for the iPhone Duo strip's plain icons
+    setState(() => _teasActionsVisible.value = visible);
+  }
+
   @override
   void dispose() {
+    _titleControllers?[0].removeListener(_teasScrollListener);
+    _teasActionsVisible.dispose();
     _navController.dispose();
+    for (final controller in _titleControllers ?? []) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
   // Build Prefs page
   @override
   Widget build(BuildContext context) {
-    return Selector<AppProvider, bool>(
-      selector: (_, provider) => provider.collectStats,
-      builder: (context, collectStats, child) {
+    return Selector<AppProvider, ({bool collectStats, int teaCount})>(
+      selector: (_, provider) =>
+          (collectStats: provider.collectStats, teaCount: provider.teaCount),
+      builder: (context, data, child) {
+        final bool collectStats = data.collectStats;
         // Determine layout based on device size
         bool layoutColumns = getDeviceSize(context).isLargeDevice;
+        if (layoutColumns != _layoutColumns) {
+          _layoutColumns = layoutColumns;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _teasScrollListener(),
+          );
+        }
+        // Side by side columns have two headers, so the bar takes neither
+        final GlassLargeTitleController? titleController = layoutColumns
+            ? null
+            : _titleControllers?[_navIndex];
 
         return adaptiveScaffold(
           appBar: PlatformAdaptiveNavBar(
             isPoppable: true,
-            title: AppString.prefs_title.translate(),
+            title: titleController == null
+                ? AppString.prefs_title.translate()
+                : _navIndex == 0
+                ? AppString.teas_title.translate()
+                : AppString.settings_title.translate(),
+            largeTitleController: titleController,
             buttonTextDone: AppString.done_button.translate(),
             // Button to navigate to About page
             actionIcon: platformAboutIcon,
@@ -87,38 +142,73 @@ class _PrefsWidgetState extends State<PrefsWidget>
             secondaryActionIcon: collectStats ? platformStatsIcon : null,
             secondaryActionRoute: collectStats ? const StatsWidget() : null,
             secondaryActionLabel: AppString.stats_title.translate(),
-          ),
-          body: layoutColumns
-              // Arrange Teas and Settings in two columns for large screens
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: TeaSettingsList(launchAddTea: widget.launchAddTea),
-                    ),
-                    Expanded(child: _otherSettingsList(pinnedHeader: true)),
-                  ],
-                )
-              // Use bottom nav bar with widget stack on small screens
-              : SlideTransition(
-                  position: _navController.drive(
-                    Tween<Offset>(
-                      // Determine transition direction
-                      begin: _navSlideBack
-                          ? const Offset(-1, 0)
-                          : const Offset(1, 0),
-                      end: .zero,
-                    ),
-                  ),
-                  child: IndexedStack(
-                    index: _navIndex,
-                    sizing: .loose,
-                    alignment: AlignmentDirectional.topStart,
-                    children: [
-                      TeaSettingsList(launchAddTea: widget.launchAddTea),
-                      _otherSettingsList(),
-                    ],
-                  ),
+            // Add Tea and Sort Teas while the Teas header is scrolled away
+            extraActions: [
+              if (Platform.isIOS && data.teaCount < teasMaxCount)
+                NavBarAction(
+                  id: 'addTea',
+                  visible: _teasActionsVisible,
+                  icon: platformAddIcon,
+                  label: AppString.add_tea_button.translate(),
+                  onTap: () => _teaListKey.currentState?.openAddTeaDialog(),
                 ),
+              if (Platform.isIOS && data.teaCount > 0)
+                NavBarAction(
+                  id: 'sortTeas',
+                  visible: _teasActionsVisible,
+                  icon: platformSortIcon,
+                  label: AppString.sort_title.translate(),
+                  onTap: () => _teaListKey.currentState?.openSortTeasDialog(),
+                ),
+            ],
+          ),
+          body: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _refreshTitleControllers();
+              return false;
+            },
+            child: layoutColumns
+                // Arrange Teas and Settings in two columns for large screens
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: TeaSettingsList(
+                          key: _teaListKey,
+                          launchAddTea: widget.launchAddTea,
+                          scrollController:
+                              _titleControllers?[0].scrollController,
+                        ),
+                      ),
+                      Expanded(child: _otherSettingsList(pinnedHeader: true)),
+                    ],
+                  )
+                // Use bottom nav bar with widget stack on small screens
+                : SlideTransition(
+                    position: _navController.drive(
+                      Tween<Offset>(
+                        // Determine transition direction
+                        begin: _navSlideBack
+                            ? const Offset(-1, 0)
+                            : const Offset(1, 0),
+                        end: .zero,
+                      ),
+                    ),
+                    child: IndexedStack(
+                      index: _navIndex,
+                      sizing: .loose,
+                      alignment: AlignmentDirectional.topStart,
+                      children: [
+                        TeaSettingsList(
+                          key: _teaListKey,
+                          launchAddTea: widget.launchAddTea,
+                          scrollController:
+                              _titleControllers?[0].scrollController,
+                        ),
+                        _otherSettingsList(),
+                      ],
+                    ),
+                  ),
+          ),
           bottomNavigationBar: layoutColumns
               ? null
               // Navigate between Teas and Settings
@@ -130,7 +220,11 @@ class _PrefsWidgetState extends State<PrefsWidget>
                       _navSlideBack = index < _navIndex;
                       _navIndex = index;
                     });
-                    _navController.forward(from: 0);
+                    _teasScrollListener();
+                    // Reduce Motion swaps tabs without sliding
+                    if (!MediaQuery.disableAnimationsOf(context)) {
+                      _navController.forward(from: 0);
+                    }
                   },
                   items: [
                     BottomNavigationBarItem(
@@ -148,8 +242,22 @@ class _PrefsWidgetState extends State<PrefsWidget>
     );
   }
 
+  // A list that shrinks under its scroll offset, as when removing all teas, is
+  // clamped back into range without telling the scroll controller's listeners,
+  // which left the nav bar title and Teas actions showing over the header
+  void _refreshTitleControllers() {
+    for (final GlassLargeTitleController controller
+        in _titleControllers ?? []) {
+      if (controller.scrollController.hasClients) {
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        controller.scrollController.notifyListeners();
+      }
+    }
+  }
+
   // List of other settings with pinned header
   Widget _otherSettingsList({bool pinnedHeader = false}) => CustomScrollView(
+    controller: _titleControllers?[1].scrollController,
     slivers: [
       adaptivePageHeader(
         context,
@@ -189,15 +297,14 @@ class _PrefsWidgetState extends State<PrefsWidget>
                 // Setting: use brew ratios
                 _useBrewRatiosSetting,
                 listDivider,
+                // Setting: ring like an alarm (Android 8+ or iOS 26.1+)
+                if (hasNotifyChannelSettings || hasAlarmKit)
+                  _alarmNotifySetting,
+                if (hasNotifyChannelSettings) _alarmSoundSetting,
                 // Setting: pre-notify before brewing complete
                 _preNotifySetting,
                 // Setting: default to silent timer notifications
                 _defaultSilentSetting,
-                // Setting: ring like an alarm (Android 8+ only)
-                if (Platform.isAndroid && hasNotifyChannelSettings) ...[
-                  _alarmNotifySetting,
-                  _alarmSoundSetting,
-                ],
                 // Notification info and any issue warning
                 Selector<AppProvider, ({bool silent, bool alarm})>(
                   selector: (_, provider) => (
@@ -370,6 +477,7 @@ class _PrefsWidgetState extends State<PrefsWidget>
       provider.alarmNotify = newValue;
       if (newValue) {
         createAlarmChannel();
+        requestAlarmPermission();
       }
       _updateActiveNotifications(provider);
     },
@@ -684,6 +792,11 @@ class _NotificationLinkState extends State<_NotificationLink> {
   Widget build(BuildContext context) {
     final NotifyIssue? issue = _issue;
 
+    // Notification settings don't affect iOS alarms
+    if (hasAlarmKit && widget.alarm && !widget.silent && issue == null) {
+      return const SizedBox.shrink();
+    }
+
     return InkWell(
       child: ListTile(
         minLeadingWidth: 30,
@@ -704,7 +817,9 @@ class _NotificationLinkState extends State<_NotificationLink> {
           style: textStyleSubtitle,
         ),
         trailing: const SizedBox(height: double.infinity, child: launchIcon),
-        onTap: openNotificationSettings,
+        onTap: issue == .alarmsDisabled
+            ? alarmService.openSettings
+            : openNotificationSettings,
         contentPadding: listTilePadding,
         dense: true,
       ),

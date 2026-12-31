@@ -43,12 +43,15 @@ class TeaSettingsCard extends StatelessWidget {
     this.subDialogNotifier,
     this.showDragHandle = true,
     this.forcePortraitLayout = false,
+    this.inset = true,
   });
 
   final Tea tea;
   final ValueNotifier<bool>? subDialogNotifier;
   final bool showDragHandle;
   final bool forcePortraitLayout;
+  // Apply safe area and margin; disable when the caller insets the card
+  final bool inset;
 
   // Build a tea settings card
   @override
@@ -59,139 +62,133 @@ class TeaSettingsCard extends StatelessWidget {
         getDeviceSize(context).isPortrait ||
         getDeviceSize(context).isLargeDevice;
 
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: Card(
-        margin: bodyPadding,
-        child: SizedBox(
-          height: layoutPortrait ? 96.0 : 64.0,
-          child: Container(
-            padding: listTilePadding,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Flex(
-                    // Determine layout by device size
-                    direction: layoutPortrait ? .vertical : .horizontal,
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 54,
-                          padding: noPadding,
-                          child: Row(
-                            mainAxisAlignment: .start,
-                            spacing: smallSpacing,
-                            children: [
-                              // Favorite status
-                              Align(
+    Widget card = Card(
+      margin: inset ? bodyPadding : noPadding,
+      child: SizedBox(
+        height: layoutPortrait ? 96.0 : 64.0,
+        child: Container(
+          padding: listTilePadding,
+          child: Row(
+            children: [
+              Expanded(
+                child: Flex(
+                  // Determine layout by device size
+                  direction: layoutPortrait ? .vertical : .horizontal,
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 54,
+                        padding: noPadding,
+                        child: Row(
+                          mainAxisAlignment: .start,
+                          spacing: smallSpacing,
+                          children: [
+                            // Favorite status
+                            Align(
+                              alignment: .centerLeft,
+                              child: _favoriteButton(context),
+                            ),
+                            // Tea name with edit icon
+                            Expanded(
+                              child: Align(
                                 alignment: .centerLeft,
-                                child: _favoriteButton(context),
+                                child: _teaNameEditor(context),
                               ),
-                              // Tea name with edit icon
-                              Expanded(
-                                child: Align(
-                                  alignment: .centerLeft,
-                                  child: _teaNameEditor(context),
+                            ),
+                            Row(
+                              children: [
+                                // Tea color selection - alternate layout
+                                Selector<AppProvider, bool>(
+                                  selector: (_, provider) =>
+                                      provider.useBrewRatios,
+                                  builder: (context, useBrewRatios, child) =>
+                                      Visibility(
+                                        visible: useBrewRatios,
+                                        child: Align(
+                                          alignment: .centerRight,
+                                          child: _teaColorSelector(context),
+                                        ),
+                                      ),
                                 ),
-                              ),
-                              Row(
-                                children: [
-                                  // Tea color selection - alternate layout
-                                  Selector<AppProvider, bool>(
-                                    selector: (_, provider) =>
-                                        provider.useBrewRatios,
-                                    builder: (context, useBrewRatios, child) =>
-                                        Visibility(
-                                          visible: useBrewRatios,
-                                          child: Align(
-                                            alignment: .centerRight,
-                                            child: _teaColorSelector(context),
-                                          ),
-                                        ),
-                                  ),
-                                  // Extra space for horizontal layout
-                                  SizedBox(width: layoutPortrait ? 0.0 : 24.0),
-                                ],
-                              ),
-                            ],
-                          ),
+                                // Extra space for horizontal layout
+                                SizedBox(width: layoutPortrait ? 0.0 : 24.0),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      // Tea settings selection
-                      Expanded(
-                        child: Container(
-                          padding: noPadding,
-                          child: Row(
-                            mainAxisAlignment: .spaceBetween,
-                            spacing: largeSpacing,
-                            children: [
-                              // Brew time
-                              Align(
-                                alignment: layoutPortrait
-                                    ? .centerLeft
-                                    : .center,
-                                child: _teaBrewTimeSelector(context),
-                              ),
-                              // Brew temperature
-                              Align(
-                                alignment: .centerLeft,
-                                child: _teaBrewTempSelector(context),
-                              ),
-                              Row(
-                                children: [
-                                  // Brew ratio
-                                  Selector<AppProvider, bool>(
-                                    selector: (_, provider) =>
-                                        provider.useBrewRatios,
-                                    builder: (context, useBrewRatios, child) =>
-                                        Visibility(
-                                          visible: useBrewRatios,
-                                          child: Align(
-                                            alignment: .centerRight,
-                                            child: _teaBrewRatioSelector(
-                                              context,
-                                            ),
-                                          ),
+                    ),
+                    // Tea settings selection
+                    Expanded(
+                      child: Container(
+                        padding: noPadding,
+                        child: Row(
+                          mainAxisAlignment: .spaceBetween,
+                          spacing: largeSpacing,
+                          children: [
+                            // Brew time
+                            Align(
+                              alignment: layoutPortrait ? .centerLeft : .center,
+                              child: _teaBrewTimeSelector(context),
+                            ),
+                            // Brew temperature
+                            Align(
+                              alignment: .centerLeft,
+                              child: _teaBrewTempSelector(context),
+                            ),
+                            Row(
+                              children: [
+                                // Brew ratio
+                                Selector<AppProvider, bool>(
+                                  selector: (_, provider) =>
+                                      provider.useBrewRatios,
+                                  builder: (context, useBrewRatios, child) =>
+                                      Visibility(
+                                        visible: useBrewRatios,
+                                        child: Align(
+                                          alignment: .centerRight,
+                                          child: _teaBrewRatioSelector(context),
                                         ),
-                                  ),
-                                  // Tea color selection - default layout
-                                  Selector<AppProvider, bool>(
-                                    selector: (_, provider) =>
-                                        provider.useBrewRatios,
-                                    builder: (context, useBrewRatios, child) =>
-                                        Visibility(
-                                          visible: !useBrewRatios,
-                                          child: Align(
-                                            alignment: .centerRight,
-                                            child: _teaColorSelector(context),
-                                          ),
+                                      ),
+                                ),
+                                // Tea color selection - default layout
+                                Selector<AppProvider, bool>(
+                                  selector: (_, provider) =>
+                                      provider.useBrewRatios,
+                                  builder: (context, useBrewRatios, child) =>
+                                      Visibility(
+                                        visible: !useBrewRatios,
+                                        child: Align(
+                                          alignment: .centerRight,
+                                          child: _teaColorSelector(context),
                                         ),
-                                  ),
-                                ],
-                              ),
-                              // Icon selection
-                              Align(
-                                alignment: .centerRight,
-                                child: _teaIconSelector(context),
-                              ),
-                            ],
-                          ),
+                                      ),
+                                ),
+                              ],
+                            ),
+                            // Icon selection
+                            Align(
+                              alignment: .centerRight,
+                              child: _teaIconSelector(context),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                // Extra space for horizontal layout
-                SizedBox(width: layoutPortrait ? 0.0 : 24.0),
-                // Indicate reorderability
-                if (showDragHandle) dragHandle,
-              ],
-            ),
+              ),
+              // Extra space for horizontal layout
+              SizedBox(width: layoutPortrait ? 0.0 : 24.0),
+              // Indicate reorderability
+              if (showDragHandle) dragHandle,
+            ],
           ),
         ),
       ),
     );
+
+    return inset ? SafeArea(top: false, bottom: false, child: card) : card;
   }
 
   // Button to change favorite status
@@ -289,7 +286,7 @@ class TeaSettingsCard extends StatelessWidget {
     String currentTeaName,
   ) async {
     subDialogNotifier?.value = true;
-    final result = await showAdaptiveDialog<String>(
+    final result = await showPlatformAdaptiveDialog<String>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
@@ -361,7 +358,9 @@ class TeaSettingsCard extends StatelessWidget {
   ) async {
     subDialogNotifier?.value = true;
     final result =
-        await showAdaptiveDialog<({TeaColor teaColor, Color? colorShade})>(
+        await showPlatformAdaptiveDialog<
+          ({TeaColor teaColor, Color? colorShade})
+        >(
           context: context,
           barrierDismissible: true,
           builder: (BuildContext context) {
@@ -435,7 +434,7 @@ class TeaSettingsCard extends StatelessWidget {
     int currentInfusionInterval,
   ) async {
     subDialogNotifier?.value = true;
-    final result = await showAdaptiveDialog<BrewTimeResult>(
+    final result = await showPlatformAdaptiveDialog<BrewTimeResult>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
@@ -505,7 +504,7 @@ class TeaSettingsCard extends StatelessWidget {
     int currentTemp,
   ) async {
     subDialogNotifier?.value = true;
-    final result = await showAdaptiveDialog<int>(
+    final result = await showPlatformAdaptiveDialog<int>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
@@ -562,7 +561,7 @@ class TeaSettingsCard extends StatelessWidget {
     BrewRatio currentRatio,
   ) async {
     subDialogNotifier?.value = true;
-    final result = await showAdaptiveDialog<BrewRatio?>(
+    final result = await showPlatformAdaptiveDialog<BrewRatio?>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
@@ -603,7 +602,7 @@ class TeaSettingsCard extends StatelessWidget {
   // Display a tea icon selection dialog box
   Future<bool?> _openIconDialog(BuildContext context, Tea tea) async {
     subDialogNotifier?.value = true;
-    final result = await showAdaptiveDialog<bool>(
+    final result = await showPlatformAdaptiveDialog<bool>(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
